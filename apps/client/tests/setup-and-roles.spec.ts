@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { openWorkspaceMenu, signInDemo } from './demo'
+import { openWorkspaceMenu, signInAs, signInWithToken } from './session'
 
 test.use({ timezoneId: 'Asia/Kolkata' })
 
@@ -8,8 +8,7 @@ test('new students can review, go back and finish profile setup on mobile', asyn
   const sample = await request.post('/api/demo/onboarding')
   expect(sample.ok()).toBe(true)
   const { access_token: token } = await sample.json()
-  await page.addInitScript(token => sessionStorage.setItem('formation.demo.session', token), token)
-  await page.goto('/')
+  await signInWithToken(page, token)
   await expect(page.getByRole('heading', { name: 'What are you building?' })).toBeVisible()
   await expect(page.getByRole('link', { name: 'Set up profile' })).toBeInViewport()
   await page.screenshot({ path: info.outputPath('mobile-profile-reminder.png'), animations: 'disabled' })
@@ -58,7 +57,7 @@ test('new students can review, go back and finish profile setup on mobile', asyn
 })
 
 test('a project owner can edit role requirements and see the saved proficiency label', async ({ page }, info) => {
-  await signInDemo(page, 'Maya Chen')
+  await signInAs(page, 'Maya Chen')
   await page.getByRole('link', { name: /Campus Carbon Map/ }).click()
   await page.getByRole('link', { name: 'Edit roles' }).click()
   await expect(page.getByRole('heading', { name: 'Edit roles' })).toBeVisible()

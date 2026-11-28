@@ -1,8 +1,8 @@
 import { expect, test } from '@playwright/test'
-import { signInDemo } from './demo'
+import { signInAs } from './session'
 
 test('a browser join link requires sign-in, review and a separate confirmation', async ({ page, browser }, info) => {
-  await signInDemo(page, 'Maya Chen')
+  await signInAs(page, 'Maya Chen')
   await page.getByRole('link', { name: 'New project' }).click()
   const title = 'Campus QR Workshop'
   await page.getByRole('textbox', { name: 'Project name' }).fill(title)
@@ -19,9 +19,10 @@ test('a browser join link requires sign-in, review and a separate confirmation',
   try {
     const student = await context.newPage()
     await student.goto(link)
-    await expect(student.getByRole('heading', { name: 'Find your team.' })).toBeVisible()
+    await expect(student).toHaveURL(info.project.use.baseURL + '/signin')
+    await expect(student.getByRole('heading', { name: 'Sign in' })).toBeVisible()
     await expect(student.getByRole('region', { name: 'Join review' })).toHaveCount(0)
-    await signInDemo(student, 'Alex Morgan')
+    await signInAs(student, 'Alex Morgan')
     await student.goto(link)
     const review = student.getByRole('region', { name: 'Join review' })
     await expect(review.getByRole('heading', { name: title })).toBeVisible()
@@ -41,7 +42,7 @@ test('a browser join link requires sign-in, review and a separate confirmation',
 })
 
 test('saved project data and local drafts stay available offline and clear on sign-out', async ({ page, context }) => {
-  await signInDemo(page, 'Maya Chen')
+  await signInAs(page, 'Maya Chen')
   await page.getByRole('link', { name: /Campus Carbon Map/ }).click()
   await expect(page.getByRole('heading', { name: 'Campus Carbon Map' })).toBeVisible()
   await expect.poll(() => page.evaluate(() => (

@@ -24,7 +24,7 @@ export function Home({ token }: { token: string }) {
         <Link className="button secondary" to="/projects/new"><Plus size={16} aria-hidden="true" /> New project</Link>
         <Link className="button secondary" to="/join"><QrCode size={16} aria-hidden="true" /> Join with QR</Link>
       </div>
-      <div className="home-grid">
+      <div className="home-grid stagger">
         <section>
           <div className="section-heading"><h2>Your projects</h2><Link to="/projects">View all <ArrowRight size={14} aria-hidden="true" /></Link></div>
           <div className="panel">

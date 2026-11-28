@@ -5,19 +5,19 @@ import { codeFromHash, joinPath } from './joinCodes'
 const url = import.meta.env.VITE_SUPABASE_URL
 const key = import.meta.env.VITE_SUPABASE_KEY
 export const native = Capacitor.isNativePlatform()
-export const demoStorageKey = 'formation.demo.session'
 export const hostedStorageKey = 'formation.hosted.session'
 export const authCallbackPath = '/auth/callback'
 const returnKey = 'formation.auth.join'
 const publicAppUrl = import.meta.env.VITE_PUBLIC_APP_URL?.trim().replace(/\/$/, '')
 
+// A team join link opened while signed out is remembered until sign-in finishes.
+export function rememberJoinCode(hash: string) {
+  const code = codeFromHash(hash)
+  if (code) sessionStorage.setItem(returnKey, code)
+}
+
 export function authRedirectUrl() {
   if (native) return publicAppUrl ? publicAppUrl + authCallbackPath : undefined
-  if (window.location.pathname !== authCallbackPath) {
-    const code = window.location.pathname === '/join' ? codeFromHash(window.location.hash) : ''
-    if (code) sessionStorage.setItem(returnKey, code)
-    else sessionStorage.removeItem(returnKey)
-  }
   return window.location.origin + authCallbackPath
 }
 

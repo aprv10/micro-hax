@@ -1,10 +1,10 @@
 import { expect, test } from '@playwright/test'
-import { goToWorkspacePage, openWorkspaceMenu, signInDemo, toggleWorkspaceTheme } from './demo'
+import { goToWorkspacePage, openWorkspaceMenu, signInAs, toggleWorkspaceTheme } from './session'
 
 test('a project owner approves invitations, replaces a declined candidate and sees the member join', async ({ page, browser }, info) => {
   test.setTimeout(75_000)
   await page.setViewportSize({ width: 1440, height: 900 })
-  await signInDemo(page, 'Maya Chen')
+  await signInAs(page, 'Maya Chen')
   await page.getByRole('link', { name: 'New project' }).click()
   const project = 'Campus Climate Lab'
   await page.getByRole('textbox', { name: 'Project name' }).fill(project)
@@ -37,7 +37,7 @@ test('a project owner approves invitations, replaces a declined candidate and se
   })
   try {
     const inbox = await recipient.newPage()
-    await signInDemo(inbox, 'Alex Morgan')
+    await signInAs(inbox, 'Alex Morgan')
     await goToWorkspacePage(inbox, 'Inbox')
     await expect(inbox.getByText('No invitations yet.')).toBeVisible()
     await review.getByRole('button', { name: 'Approve and send' }).click()
@@ -65,7 +65,7 @@ test('a project owner approves invitations, replaces a declined candidate and se
     await openWorkspaceMenu(inbox)
     await inbox.getByRole('button', { name: 'Sign out' }).click()
     await expect(inbox.getByRole('heading', { name: 'Find your team.' })).toBeVisible()
-    await signInDemo(inbox, 'Eli Park')
+    await signInAs(inbox, 'Eli Park')
     await goToWorkspacePage(inbox, 'Inbox')
     await expect(inbox.getByRole('heading', { name: project })).toBeVisible()
     await inbox.getByRole('button', { name: 'Accept and join' }).click()

@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
-import { Avatar, State } from '../components/common'
+import { Inbox as InboxIcon } from 'lucide-react'
+import { Avatar, Empty, State } from '../components/common'
 import { api, teamRefresh } from '../lib/api'
 import type { Application } from '../lib/api'
 import { useOnline } from '../platform/offline'
@@ -24,7 +25,7 @@ export function ApplicationInbox({ token }: { token: string }) {
   })
   if (listing.isPending) return <State>{online ? 'Loading applications…' : 'Connect to review applications.'}</State>
   if (listing.error) return <State error>{listing.error.message} <button className="text-button" onClick={() => listing.refetch()}>Retry</button></State>
-  if (!listing.data.length) return <State>No applications yet. <Link className="text-button" to="/discover">Find an open role</Link></State>
+  if (!listing.data.length) return <Empty icon={<InboxIcon size={20} />}>No applications yet. <Link className="text-button" to="/discover">Find an open role</Link></Empty>
   return <div className="stack inbox-groups">
     {(['received', 'sent'] as const).map(direction => {
       const group = listing.data.filter(item => item.direction === direction)

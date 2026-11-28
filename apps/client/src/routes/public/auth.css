@@ -1,0 +1,13 @@
+.auth-main { display: grid; align-items: start; justify-items: center; padding: clamp(28px, 7vw, 72px) max(clamp(16px, 4vw, 32px), env(safe-area-inset-left)) 72px; }
+.auth-panel {
+  display: grid; width: 100%; max-width: 420px; gap: 14px; padding: clamp(22px, 4vw, 32px);
+  border: 1px solid var(--line-strong); border-radius: 20px; background: var(--panel); background-image: var(--sheen);
+  box-shadow: var(--pop); animation: rise 420ms var(--ease-out) both;
+}
+.auth-panel h1 { font-size: clamp(24px, 3vw, 30px); font-weight: 650; letter-spacing: -.04em; }
+.auth-panel .button { min-height: 44px; }
+.auth-panel .access-google { background: #fff; color: #1f1f1f; border-color: #dadce0; box-shadow: 0 1px 0 #ffffff inset; }
+@media (hover: hover) { .auth-panel .access-google:hover:not(:disabled) { background: #f0f3f9; } }
+.auth-panel .button:disabled { cursor: default; }
+.auth-panel strong { overflow-wrap: anywhere; }
+.auth-panel .state { padding: 10px 12px; }

@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test'
 import type { Page } from '@playwright/test'
+import { signInAs } from './session'
 
 const user = { id: 'test-student', email: 'student@example.edu', aud: 'authenticated' }
 const session = { access_token: 'test-access-token', refresh_token: 'test-refresh-token', expires_in: 3600, token_type: 'bearer', user }
@@ -17,35 +18,51 @@ async function mockNewProfile(page: Page, name: string) {
   })
 }
 
-test('public landing keeps sample accounts and profile setup out of sign-up', async ({ page }, info) => {
-  const demoRequests: string[] = []
-  page.on('request', request => {
-    if (request.url().includes('/api/demo/')) demoRequests.push(request.url())
-  })
+test('the landing page explains the product and leads to dedicated sign-up and sign-in routes', async ({ page }, info) => {
+  const base = info.project.use.baseURL
   await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' })
   await page.goto('/onboarding/about')
-  await expect(page).toHaveURL(info.project.use.baseURL + '/')
+  await expect(page).toHaveURL(base + '/')
   await expect(page.getByRole('heading', { name: 'Find your team.' })).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Maya Chen' })).toHaveCount(0)
+  await expect(page.getByRole('heading', { name: 'How it works' })).toBeVisible()
+  await expect(page.getByRole('textbox')).toHaveCount(0)
   await expect(page.getByRole('link', { name: 'Set up profile' })).toHaveCount(0)
-  await expect(page.getByRole('textbox', { name: 'Name', exact: true })).toHaveCount(0)
   await page.keyboard.press('Tab')
-  await expect(page.getByRole('link', { name: 'Skip to account access' })).toBeFocused()
+  await expect(page.getByRole('link', { name: 'Skip to content' })).toBeFocused()
   await page.keyboard.press('Enter')
-  await expect(page.locator('#account-access')).toBeFocused()
-  await page.locator('#account-access').blur()
+  await expect(page.locator('#landing-main')).toBeFocused()
+  await page.locator('#landing-main').blur()
   for (const [width, height] of [[1440, 900], [1024, 768], [768, 1024], [390, 844], [320, 640]]) {
     await page.setViewportSize({ width, height })
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
-    await expect(page.getByRole('button', { name: 'Sign up with email' })).toBeInViewport()
+    await expect(page.getByRole('link', { name: 'Create an account' }).first()).toBeInViewport()
     await page.screenshot({ path: info.outputPath('landing-' + width + '.png'), animations: 'disabled' })
   }
   await page.setViewportSize({ width: 390, height: 844 })
   await page.getByRole('button', { name: 'Toggle theme' }).click()
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
-  await expect(page.getByRole('button', { name: 'Sign up with Google' })).toBeInViewport()
   await page.screenshot({ path: info.outputPath('landing-dark-390.png'), animations: 'disabled' })
-  expect(demoRequests).toEqual([])
+  await page.getByRole('link', { name: 'Create an account' }).first().click()
+  await expect(page).toHaveURL(base + '/signup')
+  await expect(page.getByRole('heading', { name: 'Create your account' })).toBeVisible()
+  await page.getByRole('link', { name: 'Sign in' }).click()
+  await expect(page).toHaveURL(base + '/signin')
+  await expect(page.getByRole('heading', { name: 'Sign in' })).toBeVisible()
+  await page.getByRole('link', { name: 'Formation home' }).click()
+  await expect(page).toHaveURL(base + '/')
+})
+
+test('signed-out visitors cannot open workspace pages and signed-in students skip the public pages', async ({ page }, info) => {
+  const base = info.project.use.baseURL
+  await page.goto('/projects')
+  await expect(page).toHaveURL(base + '/')
+  await expect(page.getByRole('heading', { name: 'Find your team.' })).toBeVisible()
+  await signInAs(page, 'Maya Chen')
+  await page.goto('/signin')
+  await expect(page).toHaveURL(base + '/')
+  await page.goto('/signup')
+  await expect(page).toHaveURL(base + '/')
+  await expect(page.locator('#main-content')).toBeVisible()
 })
 
 test('email sign-up waits for confirmation before offering profile setup', async ({ page }, info) => {
@@ -68,8 +85,7 @@ test('email sign-up waits for confirmation before offering profile setup', async
     await route.fulfill({ json: session })
   })
   await mockNewProfile(page, 'New member')
-  await page.goto('/')
-  await page.getByRole('button', { name: 'Sign up with email' }).click()
+  await page.goto('/signup')
   await page.getByLabel('Email', { exact: true }).fill(user.email)
   const password = page.getByLabel('Password', { exact: true })
   await password.fill('short')
@@ -94,7 +110,18 @@ test('email sign-up waits for confirmation before offering profile setup', async
   await expect(page.getByLabel('Name', { exact: true })).toHaveValue('')
 })
 
-test('Google sign-up recovers from cancellation and keeps the team link through profile setup', async ({ page }, info) => {
+test('an email sign-up rate limit shows a plain message', async ({ page }) => {
+  await page.route('**/__test_supabase/auth/v1/signup?**', route => route.fulfill({
+    status: 429, json: { code: 'over_email_send_rate_limit', msg: 'email rate limit exceeded' },
+  }))
+  await page.goto('/signup')
+  await page.getByLabel('Email', { exact: true }).fill(user.email)
+  await page.getByLabel('Password', { exact: true }).fill('test-password')
+  await page.getByRole('button', { name: 'Create account', exact: true }).click()
+  await expect(page.getByRole('alert')).toHaveText('Too many sign-up emails were sent. Wait a while or sign in instead.')
+})
+
+test('Google sign-in recovers from cancellation and keeps the team link through profile setup', async ({ page }, info) => {
   const base = info.project.use.baseURL
   const join = '/join#code=' + 'j'.repeat(43)
   let attempts = 0
@@ -123,10 +150,11 @@ test('Google sign-up recovers from cancellation and keeps the team link through 
   await page.setViewportSize({ width: 390, height: 844 })
   await page.emulateMedia({ colorScheme: 'dark' })
   await page.goto(join)
+  await expect(page).toHaveURL(base + '/signin')
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(390)
-  await page.screenshot({ path: info.outputPath('mobile-signup-dark.png'), animations: 'disabled' })
-  await page.getByRole('button', { name: 'Sign up with Google' }).click()
+  await page.screenshot({ path: info.outputPath('mobile-signin-dark.png'), animations: 'disabled' })
+  await page.getByRole('button', { name: 'Sign in with Google' }).click()
   await expect(page.getByRole('alert')).toContainText('Sign-in was cancelled')
   await page.getByRole('button', { name: 'Sign in with Google' }).click()
   await expect(page).toHaveURL(base + join)
@@ -153,7 +181,7 @@ test('a returning student can sign in by email from the confirmation page', asyn
   await page.getByLabel('Email', { exact: true }).fill(user.email)
   await page.getByLabel('Password', { exact: true }).fill('test-password')
   await page.getByRole('button', { name: 'Sign in', exact: true }).click()
-  await expect(page.locator('.account-summary')).toContainText('Returning Student')
+  await expect(page.locator('.desktop-sidebar .account-summary')).toContainText('Returning Student')
   await expect(page.getByRole('heading', { name: 'What should we call you?' })).toHaveCount(0)
   await page.getByRole('link', { name: 'Set up profile' }).click()
   await expect(page.getByLabel('Name', { exact: true })).toHaveValue('Returning Student')
