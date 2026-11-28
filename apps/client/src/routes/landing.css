@@ -1,0 +1,127 @@
+.landing {
+  display: grid;
+  grid-template-rows: auto 1fr;
+  min-height: 100vh;
+  min-height: 100svh;
+  background: var(--canvas);
+  color: var(--text);
+}
+
+.landing-wrap {
+  width: 100%;
+  max-width: 1260px;
+  margin-inline: auto;
+  padding-inline: max(clamp(22px, 5.7vw, 82px), env(safe-area-inset-left)) max(clamp(22px, 5.7vw, 82px), env(safe-area-inset-right));
+}
+
+.landing-header { border-bottom: 1px solid var(--line); }
+
+.landing-header .landing-wrap {
+  display: flex;
+  min-height: 74px;
+  align-items: center;
+  justify-content: space-between;
+  padding-block: max(12px, env(safe-area-inset-top)) 12px;
+}
+
+.landing-header .icon-button { width: 44px; height: 44px; }
+
+.landing-main { display: grid; align-items: center; }
+
+.landing-content {
+  display: grid;
+  grid-template-columns: minmax(0, 1.24fr) minmax(270px, .9fr);
+  align-items: center;
+  column-gap: clamp(28px, 6vw, 84px);
+  padding-block: 56px max(72px, env(safe-area-inset-bottom));
+}
+
+.landing-intro, .landing-access { min-width: 0; }
+
+.landing-intro h1 {
+  font-family: var(--display-font);
+  font-size: clamp(58px, 7.5vw, 108px);
+  font-weight: 400;
+  line-height: .96;
+  letter-spacing: -.067em;
+  text-wrap: balance;
+  overflow-wrap: normal;
+}
+
+.landing-intro em {
+  display: block;
+  color: var(--accent-text);
+  font-style: normal;
+}
+
+.landing-intro p {
+  max-width: 35ch;
+  margin-top: 24px;
+  color: var(--muted);
+  font-size: clamp(16px, 1.45vw, 20px);
+  text-wrap: pretty;
+}
+
+.landing-access {
+  display: grid;
+  gap: 10px;
+  padding: clamp(22px, 3.5vw, 42px);
+  border: 1px solid var(--line);
+  border-radius: clamp(22px, 3vw, 32px);
+  background: var(--panel);
+  box-shadow: var(--elevation);
+  scroll-margin-top: 16px;
+}
+
+.landing-access .access-card {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  gap: 14px;
+}
+
+.landing-access .access-card h2 {
+  margin-bottom: 4px;
+  font-size: clamp(24px, 2.5vw, 34px);
+  letter-spacing: -.055em;
+}
+
+.landing-access .button, .landing-header .icon-button {
+  touch-action: manipulation;
+  transition: transform 150ms ease, background-color 150ms ease;
+}
+
+.landing-access .button:enabled:active, .landing-header .icon-button:active { transform: translateY(1px); }
+
+@media (hover: hover) and (pointer: fine) {
+  .landing-access .button:enabled:hover, .landing-header .icon-button:hover { transform: translateY(-1px); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .landing-content { animation: landing-enter 360ms ease-out both; }
+}
+
+@keyframes landing-enter {
+  from { transform: translateY(7px); opacity: .82; }
+  to { transform: translateY(0); opacity: 1; }
+}
+
+@media (max-width: 740px) {
+  .landing-main { align-items: start; }
+
+  .landing-content {
+    max-width: 540px;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
+    padding-block: clamp(32px, 8vw, 60px) max(32px, env(safe-area-inset-bottom));
+  }
+
+  .landing-intro h1 { font-size: clamp(45px, 9.7vw, 70px); }
+  .landing-intro em { display: inline; }
+  .landing-intro p { margin-top: 15px; }
+  .landing-access { padding: clamp(18px, 4vw, 24px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .landing-access .button, .landing-header .icon-button { transition: none; }
+}

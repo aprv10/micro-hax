@@ -1,11 +1,18 @@
 from fastapi import APIRouter, Depends
 
-from .services import invitations, team_matching
-from .team_schemas import DecisionInput, Invitation, MatchResponse, OptimizeInput, ProposalInput, ProposalResponse
+from .services import invitations, recruitment, team_matching
+from .team_schemas import (
+    DecisionInput, Invitation, MatchResponse, OptimizeInput, ProposalInput, ProposalResponse, RecruitmentDashboard,
+)
 
 
 def team_routes(database, actor, rate_limit):
     router = APIRouter(prefix="/api", tags=["team formation"])
+
+    @router.get("/projects/{project_id}/recruitment", response_model=RecruitmentDashboard)
+    def project_recruitment(project_id: str, account: str = Depends(actor)):
+        with database.session() as db:
+            return recruitment.dashboard(db, account, project_id)
 
     @router.post("/projects/{project_id}/optimize", response_model=MatchResponse)
     def optimize_team(project_id: str, data: OptimizeInput, account: str = Depends(actor)):

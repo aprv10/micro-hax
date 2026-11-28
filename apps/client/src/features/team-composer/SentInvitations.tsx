@@ -28,6 +28,7 @@ export function SentInvitations({ projectId, token }: { projectId: string; token
         items?.map(item => item.id === invitation.id ? invitation : item))
       void client.invalidateQueries({ queryKey: ['project', projectId] })
       void client.invalidateQueries({ queryKey: ['project-invitations', projectId] })
+      void client.invalidateQueries({ queryKey: ['project-recruitment', projectId] })
       void client.invalidateQueries({ queryKey: ['projects'] })
     },
   })

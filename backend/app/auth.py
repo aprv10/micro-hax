@@ -12,6 +12,9 @@ from .demo import accounts
 
 DEMO_NEW_PREFIX = "demo-student-"
 DEMO_NEW_NAME = "New student"
+DEMO_EMAIL = "maya@formation.example"
+# Public credentials for the synthetic local account.
+DEMO_PASSWORD = "FormationDemo26!"
 
 
 class Auth:
@@ -25,6 +28,13 @@ class Auth:
         if account not in self.accounts:
             fail(404, "Demo account unavailable.")
         return self._sign_demo(account)
+
+    def demo_password_token(self, email, password):
+        if not self.demo:
+            fail(404, "Demo account unavailable.")
+        if email.casefold() != DEMO_EMAIL or password != DEMO_PASSWORD:
+            fail(401, "Check the demo email and password and try again.")
+        return self.demo_token("maya")
 
     def demo_onboarding_token(self, account):
         if not self.demo or not account.startswith(DEMO_NEW_PREFIX):

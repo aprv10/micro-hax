@@ -107,3 +107,25 @@ class Invitation(BaseModel):
 
 class DecisionInput(Input):
     decision: Literal["accept", "decline"]
+
+
+class RecruitmentFit(BaseModel):
+    level: Literal[1, 2, 3, 4, 5]
+    reason: str
+
+
+class RecruitmentEntry(BaseModel):
+    kind: Literal["application", "invitation"]
+    id: str
+    name: str
+    role: str
+    message: str
+    state: Literal["pending", "accepted", "declined", "cancelled", "withdrawn", "closed"]
+    created: int
+    github_url: str | None
+    fit: RecruitmentFit
+
+
+class RecruitmentDashboard(BaseModel):
+    project_title: str
+    entries: list[RecruitmentEntry]

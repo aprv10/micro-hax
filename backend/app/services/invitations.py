@@ -1,8 +1,10 @@
 import json
 from collections import Counter
 
-from ..matching.optimizer import common_slots, eligible
+from ..matching.optimizer import eligible
 from .common import fail, stamp, uid
+from .membership import add_member, check_schedule
+from .notifications import notify
 from .projects import get_project
 from .team_context import eligible_ids, load_people, open_roles, owned_project, pending_invites
 
@@ -27,12 +29,6 @@ def project_history(db, actor, project_id):
     return db.all(INVITATION_QUERY + """ WHERE i.project_id=?
                   ORDER BY CASE WHEN i.state='pending' THEN 0 ELSE 1 END, i.created DESC, i.id LIMIT 100""",
                   (project_id,))
-
-
-def check_schedule(people, project):
-    shared = common_slots(people)
-    if len(shared) < project["min_overlap"] or not set(project["required_slots"]) <= shared:
-        fail(409, "The team no longer shares the required working time.")
 
 
 def validate_invites(db, project, invitations):
@@ -101,6 +97,7 @@ def approve(db, actor, proposal_id):
             db.run("""INSERT INTO invitations(id, project_id, proposal_id, role_id, profile_id, message, state, created, role_name)
                       VALUES (?, ?, ?, ?, ?, ?, 'pending', ?, ?)""",
                    (uid(), project["id"], proposal_id, entry["role_id"], entry["profile_id"], entry["message"], now, entry["role"]))
+            notify(db, entry["profile_id"], "New team invitation", "Open Inbox to review the invitation.", "/inbox")
         db.run("UPDATE invitation_proposals SET executed=? WHERE id=?", (now, proposal_id))
     return db.all(INVITATION_QUERY + " WHERE i.proposal_id=? ORDER BY i.id", (proposal_id,))
 
@@ -123,29 +120,13 @@ def respond(db, actor, invite_id, decision):
         fail(409, "This invitation has already been decided.")
     now = stamp()
     if target == "accepted":
-        accept_membership(db, actor, invite, now)
+        project = get_project(db, actor, invite["project_id"])
+        add_member(db, project, actor, invite["role_id"], now, reserved_place=True)
     db.run("UPDATE invitations SET state=?, decided=? WHERE id=?", (target, now, invite_id))
+    project_id = invite["project_id"]
+    owner = db.one("SELECT owner_id FROM projects WHERE id=?", (project_id,))
+    notify(db, owner["owner_id"], "Invitation answered", "Open the workspace to see the response.", "/projects/" + project_id)
     return current_invite(db, invite_id)
-
-
-def accept_membership(db, actor, invite, now):
-    project = get_project(db, actor, invite["project_id"])
-    if project["state"] != "recruiting":
-        fail(409, "This project is no longer recruiting.")
-    members = project["members"]
-    if any(row["profile_id"] == actor for row in members):
-        fail(409, "You already belong to this team.")
-    roles = open_roles(project, [])
-    role = next((role for role in roles if role.id == invite["role_id"]), None)
-    if len(members) >= project["team_size"] or role is None or role.seats <= 0:
-        fail(409, "The role or team is full.")
-    people = load_people(db, [actor, *(row["profile_id"] for row in members)], lock=True)
-    if not eligible(people[actor], role, frozenset(project["required_slots"])):
-        fail(409, "Your profile no longer meets the role requirements. You can update it or decline the invitation.")
-    check_schedule(people.values(), project)
-    db.run("INSERT INTO team_members VALUES (?, ?, ?, ?)", (project["id"], actor, role.id, now))
-    if sum(item.seats for item in roles) == 1:
-        db.run("UPDATE projects SET state='ready' WHERE id=?", (project["id"],))
 
 
 def cancel(db, actor, invite_id):

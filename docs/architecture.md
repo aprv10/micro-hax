@@ -8,8 +8,16 @@ flowchart LR
     Android[Capacitor Android project] --> Client
     Client --> API[FastAPI]
     API --> Auth[Supabase token verification or local demo sign-in]
-    API --> Services[Profile, project and invitation services]
+    API --> Services[Profile, discovery, project and team services]
     API --> Matching[OR-Tools team matcher]
+    API --> Ideas[Saved idea conversations]
+    Ideas --> Groq[Groq API]
+    Ideas --> Services
+    Ideas --> DB
+    Android --> Device[Scanner, speech, biometrics and encrypted storage]
+    DB --> Delivery[Optional push delivery worker]
+    Delivery --> Firebase[Firebase Cloud Messaging]
+    Firebase --> Android
     Services --> DB[(SQLite locally, PostgreSQL when configured)]
 ```
 
@@ -45,4 +53,4 @@ flowchart LR
     Acceptance --> Membership[Transactional membership update]
 ```
 
-Team optimization runs in the API process and uses no AI provider. The workspace and inbox refresh every ten seconds while visible and refresh on focus. A later phase will turn a natural-language goal into a structured draft. Push will use notification records created in the same database transaction as the team update.
+Team optimization runs in the API process. For an idea reply, Groq provides feedback and search terms. Formation finds real projects with open roles and saves the reply to the student's account. An explicit draft request prepares a project for the existing editor. Project creation and team decisions require separate actions and run through the normal application services. The workspace and inbox refresh every ten seconds while visible and on focus. Push uses notification records created in the same transaction as the team update. See the [device decision](decisions/0005-qr-and-device-features.md) for setup and verification limits.

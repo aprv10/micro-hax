@@ -16,12 +16,16 @@ export default defineConfig({
     {
       command: python + ' -m uvicorn backend.app.main:app --port 8002',
       cwd: root,
-      env: { FORMATION_DEMO: '1', DATABASE_URL: '', FORMATION_DB_PATH: dbPath },
+      env: { FORMATION_DEMO: '1', DATABASE_URL: '', FORMATION_DB_PATH: dbPath, GROQ_API_KEY: '' },
       url: 'http://127.0.0.1:8002/api/health',
     },
     {
       command: 'npm run dev -- --host 127.0.0.1 --port 5177 --strictPort',
-      env: { FORMATION_PROXY_TARGET: 'http://127.0.0.1:8002' },
+      env: {
+        FORMATION_PROXY_TARGET: 'http://127.0.0.1:8002', VITE_PUBLIC_APP_URL: '',
+        VITE_SUPABASE_URL: 'http://127.0.0.1:5177/__test_supabase',
+        VITE_SUPABASE_KEY: 'test-publishable-key',
+      },
       url: 'http://127.0.0.1:5177',
     },
   ],

@@ -72,6 +72,7 @@ export function TeamComposer({ project, token }: { project: ProjectDetail; token
       setExcluded([])
       void query.invalidateQueries({ queryKey: ['project', project.id] })
       void query.invalidateQueries({ queryKey: ['project-invitations', project.id] })
+      void query.invalidateQueries({ queryKey: ['project-recruitment', project.id] })
       void query.invalidateQueries({ queryKey: ['projects'] })
     },
   })

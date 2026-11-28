@@ -31,7 +31,8 @@ export function ProjectRow({ project, detail = false }: { project: Project; deta
       <strong>{project.title}</strong>
       <span>{detail ? project.description : project.domain + ' · ' + project.owner_name}</span>
     </div>
-    <span className="project-row-meta">{openings} {openings === 1 ? 'open role' : 'open roles'}</span>
+    <span className="project-row-meta">{project.state === 'ready' ? 'Team ready' : project.state === 'completed' ? 'Completed'
+      : `${openings} ${openings === 1 ? 'open place' : 'open places'}`}</span>
     <ArrowRight aria-hidden="true" size={16} />
   </Link>
 }

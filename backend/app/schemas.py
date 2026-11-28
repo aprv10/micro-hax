@@ -98,6 +98,11 @@ class LoginInput(Input):
     account: Identifier
 
 
+class DemoCredentials(Input):
+    email: str = Field(min_length=1, max_length=254)
+    password: str = Field(min_length=1, max_length=128)
+
+
 class ProfileResponse(BaseModel):
     id: str
     name: str

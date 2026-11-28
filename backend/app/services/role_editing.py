@@ -1,5 +1,5 @@
 from ..schemas import RolesUpdate
-from .common import fail, uid
+from .common import fail, stamp, uid
 from .projects import get_project, write_role
 from .team_context import owned_project
 
@@ -35,6 +35,11 @@ def update_roles(db, account, project_id, update: RolesUpdate):
         elif entry.name != old["name"]:
             # Free names first so roles can exchange titles in one edit.
             db.run("UPDATE project_roles SET name=? WHERE id=?", ("~edit-" + uid(), role_id))
+        if not entry or entry.name != old["name"] or entry.capacity == old["filled"]:
+            db.run("UPDATE applications SET state='closed', decided=? WHERE role_id=? AND state='pending'",
+                   (stamp(), role_id))
+            db.run("UPDATE team_join_tokens SET revoked=? WHERE role_id=? AND used IS NULL AND revoked IS NULL",
+                   (stamp(), role_id))
 
     for role in update.roles:
         write_role(db, project_id, role, role.id)

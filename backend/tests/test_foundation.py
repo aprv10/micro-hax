@@ -87,6 +87,18 @@ def test_demo_routes_are_disabled_by_default(db, monkeypatch):
     with TestClient(create_app(db)) as client:
         assert client.get("/api/demo/accounts").json() == {"accounts": []}
         assert client.post("/api/demo/login", json={"account": "maya"}).status_code == 404
+        assert client.post("/api/demo/login", json={
+            "email": "maya@formation.example", "password": "FormationDemo26!",
+        }).status_code == 404
+
+
+def test_demo_credentials_sign_in_to_the_sample_profile(client):
+    credentials = {"email": "maya@formation.example", "password": "FormationDemo26!"}
+    assert client.post("/api/demo/login", json={**credentials, "password": "wrong"}).status_code == 401
+    response = client.post("/api/demo/login", json=credentials)
+    assert response.status_code == 200
+    profile = client.get("/api/profile", headers={"Authorization": "Bearer " + response.json()["access_token"]})
+    assert profile.json()["id"] == "maya"
 
 
 def test_new_supabase_user_gets_onboarding_profile(db, monkeypatch):

@@ -1,3 +1,5 @@
+import asyncio
+import logging
 import os
 from contextlib import asynccontextmanager
 from typing import Annotated
@@ -9,8 +11,14 @@ from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from .auth import Auth, DEMO_NEW_NAME, DEMO_NEW_PREFIX, RateLimit
 from .db import Database
 from .demo import seed_demo
-from .schemas import LoginInput, ProfileInput, ProfileResponse, ProjectDetailResponse, ProjectInput, ProjectResponse, RolesUpdate
+from .device_api import device_routes
+from .discovery_api import discovery_routes
+from .schemas import (
+    DemoCredentials, LoginInput, ProfileInput, ProfileResponse,
+    ProjectDetailResponse, ProjectInput, ProjectResponse, RolesUpdate,
+)
 from .services.common import fail, uid
+from .services.notifications import FcmSender, dispatch
 from .services.profiles import profile, replace_profile
 from .services.projects import create_project, get_project, list_projects
 from .services.role_editing import update_roles
@@ -30,7 +38,20 @@ def create_app(database=None):
         if auth.demo:
             with database.session(write=True) as db:
                 seed_demo(db)
-        yield
+        task = None
+        credentials = os.getenv("FORMATION_FCM_SERVICE_ACCOUNT_FILE")
+        if credentials:
+            try:
+                sender = FcmSender(credentials)
+                task = asyncio.create_task(notifications_worker(database, sender))
+            except (OSError, ValueError, ImportError):
+                logging.getLogger(__name__).warning("Firebase push setup is incomplete. Inbox updates remain available.")
+        try:
+            yield
+        finally:
+            if task:
+                task.cancel()
+                await asyncio.gather(task, return_exceptions=True)
 
     api = FastAPI(title="Formation API", version="0.1.0", lifespan=lifespan)
     api.add_middleware(
@@ -38,7 +59,7 @@ def create_app(database=None):
         allow_origins=[origin.strip() for origin in os.getenv(
             "FORMATION_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173,https://localhost"
         ).split(",") if origin.strip()],
-        allow_methods=["GET", "POST", "PUT"],
+        allow_methods=["GET", "POST", "PUT", "DELETE"],
         allow_headers=["Authorization", "Content-Type"],
     )
 
@@ -64,9 +85,11 @@ def create_app(database=None):
         return {"accounts": [{"id": key, "name": value} for key, value in auth.accounts.items()]}
 
     @api.post("/api/demo/login")
-    def demo_login(data: LoginInput, request: Request):
+    def demo_login(data: LoginInput | DemoCredentials, request: Request):
         rate_limit.check("login", request.client.host if request.client else "unknown", 20)
-        return {"access_token": auth.demo_token(data.account)}
+        token = (auth.demo_token(data.account) if isinstance(data, LoginInput)
+                 else auth.demo_password_token(data.email, data.password))
+        return {"access_token": token}
 
     @api.post("/api/demo/onboarding")
     def demo_onboarding(request: Request):
@@ -113,7 +136,18 @@ def create_app(database=None):
             return update_roles(db, account, project_id, data)
 
     api.include_router(team_routes(database, actor, rate_limit))
+    api.include_router(discovery_routes(database, actor, rate_limit))
+    api.include_router(device_routes(database, actor, rate_limit))
     return api
+
+
+async def notifications_worker(database, sender):
+    while True:
+        try:
+            await asyncio.to_thread(dispatch, database, sender)
+        except Exception:
+            logging.getLogger(__name__).warning("Push delivery is temporarily unavailable.")
+        await asyncio.sleep(5)
 
 
 app = create_app()

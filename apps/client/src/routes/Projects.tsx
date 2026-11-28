@@ -1,47 +1,89 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ArrowLeft, CalendarDays, Clock3, Pencil, Plus, UsersRound } from 'lucide-react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { Availability } from '../components/Availability'
 import { Avatar, ProjectIcon, ProjectRow, State } from '../components/common'
 import { RoleFields, emptyRole } from '../components/RoleFields'
 import { ProficiencyGuide } from '../components/ProficiencyGuide'
 import { SentInvitations } from '../features/team-composer/SentInvitations'
 import { TeamComposer } from '../features/team-composer/TeamComposer'
+import { ProjectApplication } from '../features/ProjectApplication'
+import { TeamKickoff } from '../features/TeamKickoff'
+import { ProjectQR } from '../features/ProjectQR'
+import { ideaPath } from '../features/IdeaDraft'
 import { api, teamRefresh } from '../lib/api'
-import type { ProjectInput, RoleInput } from '../lib/api'
+import type { Draft, ProjectInput, RoleInput } from '../lib/api'
 import { skillLevel } from '../lib/skillLevels'
+import { clearProjectDraft, readProjectDraft, saveProjectDraft, useOnline } from '../platform/offline'
 
 const initial: ProjectInput = {
   title: '', description: '', domain: 'General', team_size: 4, min_overlap: 1,
   required_slots: [], deadline: null, roles: [emptyRole],
 }
 
-export function Projects({ token }: { token: string }) {
-  const list = useQuery({ queryKey: ['projects', 'mine'], queryFn: () => api.projects(token, true) })
+export function Projects({ token, viewer }: { token: string; viewer: string }) {
+  const list = useQuery({
+    queryKey: ['projects', 'mine'], queryFn: () => api.projects(token, true), refetchOnMount: 'always',
+  })
+  const groups = [
+    { title: 'You lead', projects: list.data?.filter(project => project.owner_id === viewer) ?? [] },
+    { title: 'You joined', projects: list.data?.filter(project => project.owner_id !== viewer) ?? [] },
+  ]
   return <div className="page">
-    <header className="page-title"><div><h1>My projects</h1><p>Projects you own or contribute to.</p></div>
-      <Link className="button primary top-action" to="/projects/new"><Plus size={17} /> New project</Link></header>
-    <section className="panel" aria-label="My projects">
-      {list.isPending && <State>Loading your projects…</State>}
-      {list.error && <State error>{list.error.message}</State>}
-      {list.data?.map(project => <ProjectRow key={project.id} project={project} detail />)}
-      {list.data?.length === 0 && <State>Create your first project to get started.</State>}
-    </section>
+    <header className="page-title"><h1>My projects</h1>
+      <Link className="button primary top-action" to="/projects/new"><Plus size={17} aria-hidden="true" /> New project</Link></header>
+    {list.isPending && <State>Loading your projects…</State>}
+    {list.error && <State error>{list.error.message} <button className="text-button" onClick={() => list.refetch()}>Retry</button></State>}
+    {list.data?.length === 0 && <State>No projects yet. <Link className="text-button" to="/discover">Find an open role</Link></State>}
+    <div className="project-groups">
+      {groups.map(({ title, projects }) => !!projects.length && <section key={title} aria-label={title}>
+        <h2>{title}</h2>
+        <div className="project-list">{projects.map(project => <ProjectRow key={project.id} project={project} detail />)}</div>
+      </section>)}
+    </div>
   </div>
 }
 
-export function CreateProject({ token }: { token: string }) {
-  const [form, setForm] = useState(initial)
+export function CreateProject({ token, account }: { token: string; account: string }) {
+  const [params] = useSearchParams()
+  const idea = params.get('idea') ?? ''
+  const position = Number(params.get('turn'))
+  const online = useOnline()
+  const fromIdea = !!idea && Number.isSafeInteger(position) && position > 0 && position < Number.MAX_SAFE_INTEGER
+  const saved = useQuery({ queryKey: ['idea-edit', idea, position], queryFn: () => api.idea(token, idea, position + 1),
+    enabled: online && fromIdea, refetchOnMount: 'always' })
+  const draft = !saved.isError && saved.data?.turns.find(turn => turn.position === position)?.draft
+  if (!fromIdea) return <ProjectEditor key="blank" token={token} account={account} back="/projects" />
+  const back = ideaPath(idea)
+  if (draft) return <ProjectEditor key={idea + '/' + position} token={token} account={account} draft={draft} back={back} />
+  return <div className="page form-page">
+    <Link to={back} className="back-link"><ArrowLeft size={16} aria-hidden="true" /> Back to idea</Link>
+    <h1>New project</h1>
+    {online && saved.isPending ? <State>Opening your draft…</State> : <State error>
+      {!online ? 'Connect to open this draft.' : 'This project draft is no longer available.'}{' '}
+      {online && saved.error && <button className="text-button" onClick={() => saved.refetch()}>Retry</button>}
+    </State>}
+    <Link to="/projects/new" className="button secondary fit">Start a blank project</Link>
+  </div>
+}
+
+function ProjectEditor({ token, account, draft, back }: { token: string; account: string; draft?: Draft; back: string }) {
   const navigate = useNavigate()
   const queryClient = useQueryClient()
+  const [form, setForm] = useState(() => draft?.project ?? initial)
+  const online = useOnline()
+  const [draftStatus, setDraftStatus] = useState('')
+  const usingLocalDraft = useRef(false)
   const save = useMutation({
     networkMode: 'always',
     mutationFn: () => api.createProject(token, form),
     onSuccess: project => {
       queryClient.setQueryData(['project', project.id], project)
+      if (usingLocalDraft.current) void clearProjectDraft(account).catch(() => {})
       void queryClient.invalidateQueries({ queryKey: ['projects'] })
+      void queryClient.invalidateQueries({ queryKey: ['discover'] })
       navigate('/projects/' + project.id, { replace: true })
     },
   })
@@ -58,14 +100,15 @@ export function CreateProject({ token }: { token: string }) {
     save.mutate()
   }
   return <div className="page form-page">
-    <Link to="/projects" className="back-link"><ArrowLeft size={16} /> My projects</Link>
-    <header className="page-title"><div><h1>New project</h1><p>Describe your idea and define the roles you need.</p></div></header>
+    <Link to={back} className="back-link"><ArrowLeft size={16} aria-hidden="true" /> {draft ? 'Back to idea' : 'My projects'}</Link>
+    <header className="page-title"><h1>New project</h1></header>
+    {draft?.source === 'template' && <p className="muted draft-notice">Basic draft. Edit any field before creating the project.</p>}
     <form className="stack" onSubmit={submit}>
       <section className="panel form-section">
         <h2>Project details</h2>
-        <label>Project name<input required maxLength={80} value={form.title} placeholder="Campus Carbon Map"
+        <label>Project name<input name="title" required maxLength={80} value={form.title} placeholder="Campus Carbon Map"
           onChange={event => set('title', event.target.value)} /></label>
-        <label>Description<textarea required maxLength={2000} rows={4} value={form.description}
+        <label>Description<textarea name="description" required maxLength={2000} rows={4} value={form.description}
           placeholder="What will your team build, and who will use it?" onChange={event => set('description', event.target.value)} /></label>
         <div className="input-grid">
           <label>Area of interest<input required maxLength={80} value={form.domain}
@@ -86,37 +129,68 @@ export function CreateProject({ token }: { token: string }) {
           onClick={() => set('roles', [...form.roles, emptyRole])}><Plus size={16} /> Add role</button>
       </section>
       <section className="panel form-section">
-        <div><h2>Working schedule</h2><p className="muted">Set the minimum shared time and any blocks everyone must attend.</p></div>
+        <h2>Working schedule</h2>
         <label className="fit">Minimum shared hours a week<input required type="number" min={0} max={168} step={2}
           value={form.min_overlap * 2} onChange={event => set('min_overlap', Number(event.target.value) / 2)} /></label>
         <details><summary>Choose required time blocks</summary><Availability slots={form.required_slots} onChange={value => set('required_slots', value)} /></details>
       </section>
       {save.error && <State error>{save.error.message}</State>}
-      <div className="form-actions"><Link to="/projects" className="button secondary">Cancel</Link>
-        <button className="button primary" disabled={save.isPending}>{save.isPending ? 'Creating…' : 'Create project'}</button></div>
+      {draftStatus && <State>{draftStatus}</State>}
+      <div className="form-actions draft-actions">
+        <button type="button" className="button secondary" onClick={() => {
+          void saveProjectDraft(account, form).then(() => {
+            usingLocalDraft.current = true
+            setDraftStatus('Draft saved on this device.')
+          }).catch(() => setDraftStatus('Could not save the draft.'))
+        }}>Save local draft</button>
+        <button type="button" className="button secondary" onClick={() => {
+          void readProjectDraft(account).then(saved => {
+            if (saved) {
+              usingLocalDraft.current = true
+              setForm(saved)
+            }
+            setDraftStatus(saved ? 'Saved draft restored.' : 'No local draft is saved.')
+          }).catch(() => setDraftStatus('Could not restore the draft.'))
+        }}>Restore local draft</button>
+        <Link to={back} className="button secondary">Cancel</Link>
+        <button className="button primary" disabled={save.isPending || !online}>{save.isPending ? 'Creating…' : 'Create project'}</button>
+      </div>
     </form>
   </div>
 }
 
 export function ProjectPage({ token, viewer }: { token: string; viewer: string }) {
   const id = useParams().id ?? ''
-  const result = useQuery({ queryKey: ['project', id], queryFn: () => api.project(token, id), ...teamRefresh })
+  const result = useQuery({
+    queryKey: ['project', id], queryFn: () => api.project(token, id), refetchOnMount: 'always', ...teamRefresh,
+  })
   const project = result.data
   const owner = project?.owner_id === viewer
+  const member = project?.members.some(item => item.profile_id === viewer)
+  const from = useLocation().state?.from as string | undefined
+  const back = from ?? (project && !member ? '/discover' : '/projects')
+  const backLabel = back.startsWith('/?idea=') ? 'Back to idea' : back === '/' ? 'Home' : back.startsWith('/discover') ? 'Discover' : back.startsWith('/inbox') ? 'Inbox' : 'My projects'
   return <div className="page">
-    <Link to="/projects" className="back-link"><ArrowLeft size={16} /> My projects</Link>
+    <Link to={back} className="back-link"><ArrowLeft size={16} /> {backLabel}</Link>
     {result.isPending && <State>Loading project…</State>}
-    {result.error && <State error>{result.error.message}</State>}
+    {result.error && <State error>{result.error.message} <button className="text-button" onClick={() => result.refetch()}>Retry</button></State>}
     {project && <>
       <header className="page-title project-title"><ProjectIcon domain={project.domain} /><div>
         <h1>{project.title}</h1><p>{project.domain} · Led by {project.owner_name}</p>
-      </div><span className="status-pill"><i /> {project.state}</span></header>
+      </div><span className="status-pill"><i /> {project.state}</span>
+        {owner && <Link className="button primary" to={'/projects/' + id + '/recruitment'}>
+          <UsersRound size={16} aria-hidden="true" /> Manage recruitment
+        </Link>}
+      </header>
+      <p className="project-description project-intro">{project.description}</p>
       <div className="workspace-grid">
         <div className="stack">
-          <section className="panel form-section"><h2>Overview</h2><p className="project-description">{project.description}</p></section>
+          {!member && project.state === 'recruiting' && <ProjectApplication key={project.id} token={token} project={project} />}
+          {member && project.state === 'ready' && <TeamKickoff token={token} project={project.id} />}
+          {owner && (project.state === 'recruiting' || project.state === 'ready') &&
+            <TeamComposer key={project.id} token={token} project={project} />}
           <section className="panel form-section" aria-label="Project roles">
-            <div className="panel-heading"><div><h2>Roles</h2>
-              <p className="muted">Skills show the minimum proficiency for each role.</p></div>
+            <div className="panel-heading"><h2>Roles</h2>
               {owner && project.state !== 'completed' && <Link className="button secondary" to={'/projects/' + id + '/roles'}>
                 <Pencil size={15} /> Edit roles
               </Link>}
@@ -132,8 +206,6 @@ export function ProjectPage({ token, viewer }: { token: string; viewer: string }
               </span>)}</div>}
             </div>)}
           </section>
-          {owner && (project.state === 'recruiting' || project.state === 'ready') &&
-            <TeamComposer key={project.id} token={token} project={project} />}
         </div>
         <aside className="stack">
           <section className="panel form-section"><h2>Team</h2>
@@ -150,6 +222,7 @@ export function ProjectPage({ token, viewer }: { token: string; viewer: string }
             {project.deadline && <div className="workspace-stat"><CalendarDays size={17} /> Due {project.deadline}</div>}
           </section>
           {owner && <SentInvitations key={project.id} projectId={project.id} token={token} />}
+          {owner && <ProjectQR key={'qr-' + project.id} project={project} token={token} />}
         </aside>
       </div>
     </>}

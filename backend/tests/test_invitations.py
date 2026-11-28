@@ -161,8 +161,12 @@ def test_existing_phase_one_database_keeps_its_profiles_when_upgraded(tmp_path):
         session.connection.executescript((ROOT / "database/migrations/001_core.sql").read_text(encoding="utf-8"))
         session.run("INSERT INTO profiles(id, name) VALUES (?, ?)", ("before", "Existing Student"))
     db.migrate()
+    with db.session() as session:
+        applied = session.all("SELECT name FROM formation_migrations ORDER BY name")
     db.migrate()
     with db.session() as session:
         assert session.one("SELECT name FROM profiles WHERE id='before'") == {"name": "Existing Student"}
         assert session.one("SELECT COUNT(*) AS total FROM invitations") == {"total": 0}
-        assert session.one("SELECT COUNT(*) AS total FROM formation_migrations") == {"total": 3}
+        assert session.all("SELECT name FROM formation_migrations ORDER BY name") == applied
+        assert {"name": "010_idea_conversations.sql"} in applied
+        assert session.one("SELECT COUNT(*) AS total FROM idea_conversations") == {"total": 0}

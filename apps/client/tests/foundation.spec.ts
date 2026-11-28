@@ -1,18 +1,24 @@
 import { expect, test } from '@playwright/test'
+import { goToWorkspacePage, signInDemo, toggleWorkspaceTheme } from './demo'
 
 test('a student edits their profile, creates a project and can find it after a reload', async ({ page }) => {
   const title = 'Campus Bus Tracker'
-  await page.goto('/')
-  await page.getByRole('button', { name: 'Maya Chen' }).click()
-  await expect(page.getByRole('heading', { name: 'Hi, Maya' })).toBeVisible()
+  await page.goto('/demo')
+  await page.getByLabel('Email', { exact: true }).fill('maya@formation.example')
+  await page.getByLabel('Password', { exact: true }).fill('FormationDemo26!')
+  await page.getByRole('button', { name: 'Sign in to demo' }).click()
+  await expect(page.getByRole('heading', { name: 'What are you building?' })).toBeVisible()
+  await expect(page.getByRole('link', { name: /Maya Chen/ })).toBeVisible()
   await page.getByRole('link', { name: 'Skip to content' }).press('Enter')
   await expect(page.getByRole('main')).toBeFocused()
   await page.getByRole('navigation').getByRole('link', { name: 'Profile' }).click()
-  await page.getByRole('textbox', { name: 'Bio' }).fill('I build practical tools for students.')
-  await page.getByRole('button', { name: 'Save profile' }).click()
+  await page.getByRole('button', { name: 'Edit profile' }).click()
+  const editProfile = page.getByRole('dialog', { name: 'Edit profile' })
+  await editProfile.getByRole('textbox', { name: 'Bio' }).fill('I build practical tools for students.')
+  await editProfile.getByRole('button', { name: 'Save profile' }).click()
   await expect(page.getByRole('status')).toContainText('Profile saved.')
   await page.reload()
-  await expect(page.getByRole('textbox', { name: 'Bio' })).toHaveValue('I build practical tools for students.')
+  await expect(page.getByRole('region', { name: 'Saved profile' })).toContainText('I build practical tools for students.')
   await page.getByRole('navigation').getByRole('link', { name: 'My Projects' }).click()
   await page.getByRole('link', { name: 'New project' }).click()
   await page.getByRole('textbox', { name: 'Project name' }).fill(title)
@@ -29,19 +35,20 @@ test('a student edits their profile, creates a project and can find it after a r
   await page.getByRole('link', { name: 'My projects', exact: true }).first().click()
   await expect(page.getByRole('link', { name: new RegExp(title) })).toBeVisible()
   await page.getByRole('button', { name: 'Sign out' }).click()
-  await page.getByRole('button', { name: 'Alex Morgan' }).click()
-  await expect(page.getByRole('heading', { name: 'Hi, Alex' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Find your team.' })).toBeVisible()
+  await signInDemo(page, 'Alex Morgan')
+  await expect(page.getByRole('link', { name: /Alex Morgan/ })).toBeVisible()
   await expect(page.getByRole('link', { name: new RegExp(title) })).toBeVisible()
 })
 
-for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
+for (const viewport of [{ width: 1440, height: 900 }, { width: 1024, height: 768 }, { width: 768, height: 1024 },
+  { width: 390, height: 844 }, { width: 320, height: 640 }]) {
   test('home, project form and profile fit at ' + viewport.width + ' pixels in both themes',
     async ({ page }, info) => {
       await page.setViewportSize(viewport)
       await page.emulateMedia({ colorScheme: 'light' })
-      await page.goto('/')
-      await page.getByRole('button', { name: 'Sofia Rivera' }).click()
-      await expect(page.getByRole('heading', { name: 'Hi, Sofia' })).toBeVisible()
+      await signInDemo(page, 'Sofia Rivera')
+      await expect(page.getByRole('heading', { name: 'What are you building?' })).toBeVisible()
       const fit = () => expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(viewport.width)
       for (const theme of ['light', 'dark']) {
         await expect(page.locator('html')).toHaveAttribute('data-theme', theme)
@@ -51,11 +58,29 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 
         await expect(page.getByRole('heading', { name: 'New project' })).toBeVisible()
         await page.getByRole('button', { name: 'Add skill requirement' }).click()
         await fit()
-        await page.getByRole('navigation').getByRole('link', { name: 'Profile' }).click()
+        await goToWorkspacePage(page, 'Profile')
         await expect(page.getByRole('heading', { name: 'Your profile' })).toBeVisible()
         await fit()
-        await page.getByRole('navigation').getByRole('link', { name: 'Home', exact: true }).click()
-        if (theme === 'light') await page.getByRole('button', { name: 'Toggle theme' }).click()
+        await goToWorkspacePage(page, 'Home')
+        if (theme === 'light') await toggleWorkspaceTheme(page)
       }
     })
 }
+
+test('the phone menu supports keyboard focus, Escape and navigation', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await signInDemo(page, 'Sofia Rivera')
+  const menu = page.getByRole('button', { name: 'Menu', exact: true })
+  const drawer = page.getByRole('dialog', { name: 'Formation menu' })
+  await menu.press('Enter')
+  await expect(drawer).toBeVisible()
+  await expect(drawer.getByRole('link', { name: 'Home', exact: true })).toHaveAttribute('aria-current', 'page')
+  await page.keyboard.press('Escape')
+  await expect(drawer).toBeHidden()
+  await expect(menu).toBeFocused()
+  await goToWorkspacePage(page, 'Discover')
+  await expect(page.getByRole('heading', { name: 'Discover' })).toBeVisible()
+  await expect(drawer).toBeHidden()
+  await menu.click()
+  await expect(drawer.getByRole('link', { name: 'Discover', exact: true })).toHaveAttribute('aria-current', 'page')
+})

@@ -1,12 +1,15 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Inbox as InboxIcon } from 'lucide-react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import { Avatar, State } from '../components/common'
+import { ApplicationInbox } from '../features/ApplicationInbox'
+import { UpdatesInbox } from '../features/UpdatesInbox'
 import { api, teamRefresh } from '../lib/api'
 import type { Invitation } from '../lib/api'
+import { useOnline } from '../platform/offline'
 
-export function Inbox({ token }: { token: string }) {
+function Invitations({ token }: { token: string }) {
   const client = useQueryClient()
+  const online = useOnline()
   const inbox = useQuery({ queryKey: ['inbox'], queryFn: () => api.inbox(token), ...teamRefresh })
   const respond = useMutation({
     mutationFn: ({ id, decision }: { id: string; decision: 'accept' | 'decline' }) => api.respondInvitation(token, id, decision),
@@ -18,30 +21,48 @@ export function Inbox({ token }: { token: string }) {
       void client.invalidateQueries({ queryKey: ['projects'] })
     },
   })
-  return <div className="page form-page">
-    <header className="page-title"><div><h1>Inbox</h1><p>Review invitations to join projects.</p></div></header>
-    {inbox.isPending && <State>Loading your inbox…</State>}
-    {inbox.error && <State error>{inbox.error.message} <button className="text-button" onClick={() => inbox.refetch()}>Retry</button></State>}
-    {inbox.data?.length === 0 && <div className="panel form-section">
-      <span className="summary-icon"><InboxIcon size={19} /></span><h2>No invitations yet</h2>
-      <p className="muted">When a project owner invites you, you can respond here.</p>
-    </div>}
-    <div className="stack">
-      {inbox.data?.map(invitation => <article key={invitation.id} className="panel form-section">
+  if (inbox.isPending) return <State>{online ? 'Loading invitations…' : 'Connect to review invitations.'}</State>
+  if (inbox.error) return <State error>{inbox.error.message} <button className="text-button" onClick={() => inbox.refetch()}>Retry</button></State>
+  if (!inbox.data.length) return <State>No invitations yet. <Link className="text-button" to="/discover">Find an open role</Link></State>
+  const sections = [
+    { label: 'Needs a reply', items: inbox.data.filter(item => item.state === 'pending') },
+    { label: 'Past invitations', items: inbox.data.filter(item => item.state !== 'pending') },
+  ]
+  return <div className="stack inbox-groups">
+    {!online && <State>Connect to reply to invitations.</State>}
+    {sections.map(({ label, items }) => !!items.length && <section className="inbox-group" aria-label={label} key={label}>
+      <h2>{label}</h2>
+      {items.map(invitation => <article key={invitation.id} className="inbox-entry" data-pending={invitation.state === 'pending' || undefined}>
         <div className="composer-heading"><Avatar name={invitation.owner_name} /><div>
-          <h2>{invitation.project_title}</h2><p className="muted">{invitation.owner_name} invited you as {invitation.role}.</p>
+          <h3>{invitation.project_title}</h3><p className="muted">{invitation.owner_name} · {invitation.role}</p>
         </div><span className={'invitation-state ' + invitation.state}>{invitation.state}</span></div>
         <p className="invite-message">{invitation.message}</p>
         {invitation.state === 'pending' && <div className="team-options">
-          <Link className="button secondary" to={'/projects/' + invitation.project_id}>View project</Link>
-          <button className="button secondary" disabled={respond.isPending}
+          <Link className="button secondary" to={'/projects/' + invitation.project_id} state={{ from: '/inbox' }}>View project</Link>
+          <button className="button secondary" disabled={!online || respond.isPending}
             onClick={() => respond.mutate({ id: invitation.id, decision: 'decline' })}>Decline</button>
-          <button className="button primary" disabled={respond.isPending}
+          <button className="button primary" disabled={!online || respond.isPending}
             onClick={() => respond.mutate({ id: invitation.id, decision: 'accept' })}>Accept and join</button>
         </div>}
-        {invitation.state === 'accepted' && <Link className="button secondary fit" to={'/projects/' + invitation.project_id}>Open team workspace</Link>}
+        {invitation.state === 'accepted' && <Link className="button secondary fit" to={'/projects/' + invitation.project_id}
+          state={{ from: '/inbox' }}>Open team workspace</Link>}
         {respond.error && respond.variables?.id === invitation.id && <State error>{respond.error.message}</State>}
       </article>)}
-    </div>
+    </section>)}
+  </div>
+}
+
+export function Inbox({ token }: { token: string }) {
+  const [params] = useSearchParams()
+  const applications = params.get('view') === 'applications'
+  const updates = params.get('view') === 'updates'
+  return <div className="page form-page">
+    <header className="page-title"><h1>Inbox</h1></header>
+    <nav className="discovery-tabs inbox-tabs" aria-label="Inbox views">
+      <Link aria-current={!applications && !updates ? 'page' : undefined} to="/inbox">Invitations</Link>
+      <Link aria-current={applications ? 'page' : undefined} to="/inbox?view=applications">Applications</Link>
+      <Link aria-current={updates ? 'page' : undefined} to="/inbox?view=updates">Updates</Link>
+    </nav>
+    {updates ? <UpdatesInbox token={token} /> : applications ? <ApplicationInbox token={token} /> : <Invitations token={token} />}
   </div>
 }

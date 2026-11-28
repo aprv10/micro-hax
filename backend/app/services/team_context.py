@@ -59,8 +59,10 @@ def candidate_filter(project_id, excluded=()):
         "NOT EXISTS (SELECT 1 FROM team_members m WHERE m.project_id=? AND m.profile_id=p.id)",
         """NOT EXISTS (SELECT 1 FROM invitations i WHERE i.project_id=? AND i.profile_id=p.id
                        AND i.state IN ('pending', 'accepted', 'declined'))""",
+        """NOT EXISTS (SELECT 1 FROM applications a WHERE a.project_id=? AND a.applicant_id=p.id
+                       AND a.state='pending')""",
     ]
-    args = [project_id, project_id]
+    args = [project_id, project_id, project_id]
     if excluded:
         marks = ",".join("?" for _ in excluded)
         predicates.append(f"p.id NOT IN ({marks})")
