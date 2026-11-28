@@ -1,0 +1,61 @@
+import { expect, test } from '@playwright/test'
+
+test('a student edits their profile, creates a project and can find it after a reload', async ({ page }) => {
+  const title = 'Campus Bus Tracker'
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Maya Chen' }).click()
+  await expect(page.getByRole('heading', { name: 'Hi, Maya' })).toBeVisible()
+  await page.getByRole('link', { name: 'Skip to content' }).press('Enter')
+  await expect(page.getByRole('main')).toBeFocused()
+  await page.getByRole('navigation').getByRole('link', { name: 'Profile' }).click()
+  await page.getByRole('textbox', { name: 'Bio' }).fill('I build practical tools for students.')
+  await page.getByRole('button', { name: 'Save profile' }).click()
+  await expect(page.getByRole('status')).toContainText('Profile saved.')
+  await page.reload()
+  await expect(page.getByRole('textbox', { name: 'Bio' })).toHaveValue('I build practical tools for students.')
+  await page.getByRole('navigation').getByRole('link', { name: 'My Projects' }).click()
+  await page.getByRole('link', { name: 'New project' }).click()
+  await page.getByRole('textbox', { name: 'Project name' }).fill(title)
+  await page.getByRole('textbox', { name: 'Description' }).fill('Show the next bus departing campus.')
+  await page.getByRole('textbox', { name: 'Role name' }).fill('Frontend developer')
+  await page.getByRole('button', { name: 'Add skill requirement' }).click()
+  await page.getByRole('textbox', { name: 'Skill', exact: true }).fill('React')
+  await page.getByRole('button', { name: 'Create project' }).click()
+  await expect(page.getByRole('heading', { name: title })).toBeVisible()
+  await expect(page.getByText('1 of 4 members')).toBeVisible()
+  await expect(page.getByText('React · Intermediate')).toBeVisible()
+  await page.reload()
+  await expect(page.getByRole('heading', { name: title })).toBeVisible()
+  await page.getByRole('link', { name: 'My projects', exact: true }).first().click()
+  await expect(page.getByRole('link', { name: new RegExp(title) })).toBeVisible()
+  await page.getByRole('button', { name: 'Sign out' }).click()
+  await page.getByRole('button', { name: 'Alex Morgan' }).click()
+  await expect(page.getByRole('heading', { name: 'Hi, Alex' })).toBeVisible()
+  await expect(page.getByRole('link', { name: new RegExp(title) })).toBeVisible()
+})
+
+for (const viewport of [{ width: 1440, height: 900 }, { width: 390, height: 844 }]) {
+  test('home, project form and profile fit at ' + viewport.width + ' pixels in both themes',
+    async ({ page }, info) => {
+      await page.setViewportSize(viewport)
+      await page.emulateMedia({ colorScheme: 'light' })
+      await page.goto('/')
+      await page.getByRole('button', { name: 'Sofia Rivera' }).click()
+      await expect(page.getByRole('heading', { name: 'Hi, Sofia' })).toBeVisible()
+      const fit = () => expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(viewport.width)
+      for (const theme of ['light', 'dark']) {
+        await expect(page.locator('html')).toHaveAttribute('data-theme', theme)
+        await fit()
+        await page.screenshot({ path: info.outputPath('home-' + theme + '.png'), animations: 'disabled' })
+        await page.getByRole('link', { name: 'New project' }).click()
+        await expect(page.getByRole('heading', { name: 'New project' })).toBeVisible()
+        await page.getByRole('button', { name: 'Add skill requirement' }).click()
+        await fit()
+        await page.getByRole('navigation').getByRole('link', { name: 'Profile' }).click()
+        await expect(page.getByRole('heading', { name: 'Your profile' })).toBeVisible()
+        await fit()
+        await page.getByRole('navigation').getByRole('link', { name: 'Home', exact: true }).click()
+        if (theme === 'light') await page.getByRole('button', { name: 'Toggle theme' }).click()
+      }
+    })
+}

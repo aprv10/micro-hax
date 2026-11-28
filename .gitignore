@@ -1,0 +1,15 @@
+.env
+.env.*
+!.env.example
+.venv/
+__pycache__/
+.pytest_cache/
+*.sqlite*
+node_modules/
+dist/
+playwright-report/
+test-results/
+*.log
+apps/client/android/local.properties
+google-services.json
+.gradle/

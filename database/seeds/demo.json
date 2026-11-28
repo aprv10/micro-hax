@@ -1,0 +1,16 @@
+{
+  "profiles": [
+    {"id":"maya","name":"Maya Chen","bio":"Machine learning student interested in tools that make everyday decisions easier.","interests":"AI & Data, Sustainability","preferences":"Weekend hackathons and early-stage ideas","skills":{"Python":5,"Machine learning":5,"Product strategy":3},"slots":[15,16,27,28,39,40,74,75,76,81,82]},
+    {"id":"alex","name":"Alex Morgan","bio":"Frontend developer who likes turning rough ideas into clear, accessible interfaces.","interests":"Education, Design","preferences":"","skills":{"React":5,"TypeScript":4,"Accessibility":4},"slots":[15,16,27,28,74,75,76,81]},
+    {"id":"priya","name":"Priya Patel","bio":"Backend developer interested in practical services and clean data models.","interests":"Sustainability, AI & Data","preferences":"","skills":{"Python":5,"FastAPI":4,"SQL":5},"slots":[16,28,39,40,74,75,76,82]},
+    {"id":"jordan","name":"Jordan Lee","bio":"Product designer with a focus on research and rapid prototypes.","interests":"Design, Community","preferences":"","skills":{"Figma":5,"Research":4,"Pitching":4},"slots":[15,27,39,74,75,81,82]},
+    {"id":"sofia","name":"Sofia Rivera","bio":"Designer and volunteer building tools for local communities.","interests":"Community, Education","preferences":"","skills":{"Research":5,"Figma":4,"Writing":4},"slots":[15,16,27,28,73,74,75]},
+    {"id":"imani","name":"Imani Brooks","bio":"Data science student working on responsible machine learning.","interests":"AI & Data, Health","preferences":"","skills":{"Python":5,"SQL":4,"Machine learning":4},"slots":[15,16,27,28,39,40,75,76]},
+    {"id":"eli","name":"Eli Park","bio":"Builds small TypeScript apps for local student groups.","interests":"Community, Design","preferences":"","skills":{"React":4,"TypeScript":5,"Testing":4},"slots":[16,28,74,75]}
+  ],
+  "projects": [
+    {"owner":"maya","title":"Campus Carbon Map","description":"Help students see the carbon impact of everyday choices on campus and find practical ways to reduce it.","domain":"Sustainability","team_size":4,"min_overlap":1,"roles":[{"name":"Frontend developer","skills":[{"name":"React","minimum":3}]},{"name":"Backend developer","skills":[{"name":"Python","minimum":4}]},{"name":"Product designer","skills":[{"name":"Figma","minimum":3}]}]},
+    {"owner":"sofia","title":"Study Sprint","description":"Make it easier for students to find classmates for focused study sessions before exams.","domain":"Education","team_size":4,"min_overlap":1,"roles":[{"name":"Frontend developer","skills":[{"name":"React","minimum":3}]},{"name":"Product researcher","skills":[{"name":"Research","minimum":3}]}]},
+    {"owner":"imani","title":"Notebook Lab","description":"Help beginners learn to work with real datasets through short, guided exercises.","domain":"AI & Data","team_size":4,"min_overlap":1,"roles":[{"name":"Data engineer","skills":[{"name":"Python","minimum":3}]},{"name":"Learning designer","skills":[{"name":"Writing","minimum":3}]}]}
+  ]
+}
