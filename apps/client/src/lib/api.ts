@@ -36,8 +36,6 @@ export type ProjectDetail = Project & {
   members: { profile_id: string; name: string; role_id: string | null }[]
 }
 export type RoleEdit = RoleInput & { id?: string }
-export type Account = { id: string; name: string }
-
 export type SearchFilters = {
   q: string; skill: string; proficiency: number; shared_blocks: number; page: number
   sort: 'relevant' | 'recent' | 'name' | 'availability'
@@ -138,9 +136,6 @@ async function request<T>(path: string, token?: string, method = 'GET', body?: u
 }
 
 export const api = {
-  accounts: () => request<{ accounts: Account[] }>('/demo/accounts'),
-  demoLogin: (login: { account: string } | { email: string; password: string }) =>
-    request<{ access_token: string }>('/demo/login', undefined, 'POST', login),
   profile: (token: string) => request<Profile>('/profile', token),
   updateProfile: (token: string, input: ProfileInput) => request<Profile>('/profile', token, 'PUT', input),
   projects: (token: string, mine = false) => request<Project[]>('/projects?mine=' + mine, token),

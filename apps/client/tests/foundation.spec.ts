@@ -1,12 +1,9 @@
 import { expect, test } from '@playwright/test'
-import { goToWorkspacePage, signInDemo, toggleWorkspaceTheme } from './demo'
+import { goToWorkspacePage, signInAs, toggleWorkspaceTheme } from './session'
 
 test('a student edits their profile, creates a project and can find it after a reload', async ({ page }) => {
   const title = 'Campus Bus Tracker'
-  await page.goto('/demo')
-  await page.getByLabel('Email', { exact: true }).fill('maya@formation.example')
-  await page.getByLabel('Password', { exact: true }).fill('FormationDemo26!')
-  await page.getByRole('button', { name: 'Sign in to demo' }).click()
+  await signInAs(page, 'Maya Chen')
   await expect(page.getByRole('heading', { name: 'What are you building?' })).toBeVisible()
   await expect(page.getByRole('link', { name: /Maya Chen/ })).toBeVisible()
   await page.getByRole('link', { name: 'Skip to content' }).press('Enter')
@@ -36,7 +33,7 @@ test('a student edits their profile, creates a project and can find it after a r
   await expect(page.getByRole('link', { name: new RegExp(title) })).toBeVisible()
   await page.getByRole('button', { name: 'Sign out' }).click()
   await expect(page.getByRole('heading', { name: 'Find your team.' })).toBeVisible()
-  await signInDemo(page, 'Alex Morgan')
+  await signInAs(page, 'Alex Morgan')
   await expect(page.getByRole('link', { name: /Alex Morgan/ })).toBeVisible()
   await expect(page.getByRole('link', { name: new RegExp(title) })).toBeVisible()
 })
@@ -47,7 +44,7 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 1024, height: 768
     async ({ page }, info) => {
       await page.setViewportSize(viewport)
       await page.emulateMedia({ colorScheme: 'light' })
-      await signInDemo(page, 'Sofia Rivera')
+      await signInAs(page, 'Sofia Rivera')
       await expect(page.getByRole('heading', { name: 'What are you building?' })).toBeVisible()
       const fit = () => expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBe(viewport.width)
       for (const theme of ['light', 'dark']) {
@@ -69,7 +66,7 @@ for (const viewport of [{ width: 1440, height: 900 }, { width: 1024, height: 768
 
 test('the phone menu supports keyboard focus, Escape and navigation', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
-  await signInDemo(page, 'Sofia Rivera')
+  await signInAs(page, 'Sofia Rivera')
   const menu = page.getByRole('button', { name: 'Menu', exact: true })
   const drawer = page.getByRole('dialog', { name: 'Formation menu' })
   await menu.press('Enter')

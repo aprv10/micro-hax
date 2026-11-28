@@ -1,7 +1,9 @@
+import { useEffect, useRef } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { ArrowRight, Clock3, Search, SlidersHorizontal } from 'lucide-react'
+import { ArrowRight, Check, Clock3, SearchX, Search, SlidersHorizontal } from 'lucide-react'
 import { Link, useLocation, useSearchParams } from 'react-router-dom'
-import { Avatar, ProjectIcon, State } from '../components/common'
+import { Avatar, Capacity, Empty, Level, ProjectIcon, Skeletons, State, openPlaces } from '../components/common'
+import { Tabs } from '../components/Tabs'
 import { api } from '../lib/api'
 import type { DiscoveredPerson, DiscoveredProject, SearchFilters } from '../lib/api'
 import { skillLevel, skillLevels } from '../lib/skillLevels'
@@ -10,14 +12,22 @@ const sorts = ['relevant', 'recent', 'name', 'availability'] as const
 
 function ProjectResult({ project, from }: { project: DiscoveredProject; from: string }) {
   const open = project.roles.filter(role => role.capacity > role.filled + role.reserved)
+  const total = project.roles.reduce((sum, role) => sum + role.capacity, 0)
+  const places = openPlaces(project.roles)
   return <Link className="discovery-card" to={'/projects/' + project.id} state={{ from }}>
     <div className="composer-heading"><ProjectIcon domain={project.domain} /><div>
       <h2>{project.title}</h2><p className="muted">{project.domain} · {project.owner_name}</p>
     </div><ArrowRight size={17} aria-hidden="true" /></div>
     <p>{project.description}</p>
     <div className="tag-group">{open.map(role => <span className="tag" key={role.id}>{role.name}</span>)}</div>
-    <p className="muted discovery-meta"><Clock3 size={15} aria-hidden="true" /> {project.shared_blocks * 2} shared hours a week</p>
-    {!!project.qualifying_roles.length && <p className="discovery-match">You meet the skill requirements for {project.qualifying_roles.join(', ')}.</p>}
+    {!!project.qualifying_roles.length && <p className="discovery-match"><Check size={15} aria-hidden="true" />
+      <span>You meet the skill requirements for {project.qualifying_roles.join(', ')}.</span></p>}
+    <div className="discovery-foot">
+      <span className="discovery-meta"><Clock3 size={15} aria-hidden="true" /> {project.shared_blocks * 2} shared hours a week</span>
+      {total > 0 && <span className="num">{places} open</span>}
+    </div>
+    {total > 0 && <Capacity filled={project.roles.reduce((sum, role) => sum + role.filled, 0)}
+      reserved={project.roles.reduce((sum, role) => sum + role.reserved, 0)} total={total} />}
   </Link>
 }
 
@@ -29,10 +39,10 @@ function PersonResult({ person }: { person: DiscoveredPerson }) {
       {person.interests && <p className="muted">{person.interests}</p>}</div></div>
     {person.bio && <p>{person.bio}</p>}
     {!!offered.length && <div className="tag-group">{offered.map(skill => <span className="tag" key={skill.name}>
-      {skill.name} · {skillLevel(skill.proficiency)}
+      {skill.name} · {skillLevel(skill.proficiency)} <Level value={skill.proficiency} small />
     </span>)}</div>}
     {!!learning.length && <p className="muted">Learning {learning.map(skill => skill.name).join(', ')}</p>}
-    <p className="muted discovery-meta"><Clock3 size={15} aria-hidden="true" /> {person.shared_blocks * 2} shared hours a week</p>
+    <div className="discovery-foot"><span className="discovery-meta"><Clock3 size={15} aria-hidden="true" /> {person.shared_blocks * 2} shared hours a week</span></div>
   </article>
 }
 
@@ -44,6 +54,18 @@ function integer(value: string | null, low: number, high: number, fallback: numb
 export function Discover({ token }: { token: string }) {
   const [params, setParams] = useSearchParams()
   const origin = useLocation()
+  const searchInput = useRef<HTMLInputElement>(null)
+  useEffect(() => {
+    const focus = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement
+      if (event.key === '/' && !event.metaKey && !event.ctrlKey && !/^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName) && !target.isContentEditable) {
+        event.preventDefault()
+        searchInput.current?.focus()
+      }
+    }
+    addEventListener('keydown', focus)
+    return () => removeEventListener('keydown', focus)
+  }, [])
   const people = params.get('view') === 'people'
   const suggested = params.get('view') === 'for-you'
   const browse = people ? '/discover?view=people' : '/discover'
@@ -76,16 +98,16 @@ export function Discover({ token }: { token: string }) {
   }
   return <div className="page stack">
     <header className="page-title"><h1>Discover</h1></header>
-    <nav className="discovery-tabs" aria-label="Discover views">
-      <Link aria-current={!people && !suggested ? 'page' : undefined} to="/discover">Projects</Link>
-      <Link aria-current={people ? 'page' : undefined} to="/discover?view=people">People</Link>
-      <Link aria-current={suggested ? 'page' : undefined} to="/discover?view=for-you">For you</Link>
-    </nav>
+    <Tabs label="Discover views" items={[
+      { to: '/discover', label: 'Projects', current: !people && !suggested },
+      { to: '/discover?view=people', label: 'People', current: people },
+      { to: '/discover?view=for-you', label: 'For you', current: suggested },
+    ]} />
     {suggested ? <section aria-label="Projects for you">
-      {recommendations.isPending && <State>Finding projects…</State>}
+      {recommendations.isPending && <Skeletons label="Finding projects…" />}
       {recommendations.error && <State error>{recommendations.error.message} <button className="text-button" onClick={() => recommendations.refetch()}>Retry</button></State>}
-      {recommendations.data?.items.length === 0 && <State>No project suggestions yet. <Link className="text-button" to="/profile">Edit your profile</Link></State>}
-      <div className="discovery-results">{recommendations.data?.items.map(({ project }) => <ProjectResult key={project.id}
+      {recommendations.data?.items.length === 0 && <Empty icon={<SearchX size={20} />}>No project suggestions yet. <Link className="text-button" to="/profile">Edit your profile</Link></Empty>}
+      <div className="discovery-results stagger">{recommendations.data?.items.map(({ project }) => <ProjectResult key={project.id}
         project={project} from={origin.pathname + origin.search} />)}</div>
     </section> : <>
     <form key={origin.search} className="discovery-filters" onSubmit={event => {
@@ -100,10 +122,12 @@ export function Discover({ token }: { token: string }) {
     }}>
       <div className="discovery-search">
         <label><span className="visually-hidden">Search {people ? 'people' : 'projects'}</span>
-          <input type="search" name="q" autoComplete="off" maxLength={100} defaultValue={filters.q}
+          <Search size={17} aria-hidden="true" />
+          <input type="search" name="q" ref={searchInput} autoComplete="off" maxLength={100} defaultValue={filters.q}
             placeholder={people ? 'Search people…' : 'Search projects…'} />
+          <kbd aria-hidden="true">/</kbd>
         </label>
-        <button className="button primary"><Search size={16} aria-hidden="true" /> Search</button>
+        <button className="button primary"><span className="label">Search</span><Search className="icon-only" size={16} aria-hidden="true" /></button>
       </div>
       <details className="discovery-more">
         <summary><SlidersHorizontal size={15} aria-hidden="true" /> Filters{activeFilters.length ? ` (${activeFilters.length})` : ''}</summary>
@@ -130,16 +154,16 @@ export function Discover({ token }: { token: string }) {
         <Link className="text-button" to={filters.q ? browse + (people ? '&' : '?') + 'q=' + encodeURIComponent(filters.q) : browse}>Clear filters</Link>
       </div>}
     </form>
-    {listing.isPending && <State>Finding {people ? 'people' : 'projects'}…</State>}
+    {listing.isPending && <Skeletons label={'Finding ' + (people ? 'people' : 'projects') + '…'} />}
     {listing.error && <State error>{listing.error.message} <button className="text-button" onClick={() => listing.refetch()}>Retry</button></State>}
-    {listing.data?.items.length === 0 && <State>{filters.q || activeFilters.length ? <>No {people ? 'people' : 'projects'} match this search. <Link className="text-button"
-      to={browse}>Reset search</Link></> : `No ${people ? 'people' : 'open projects'} to show yet.`}</State>}
-    <div className="discovery-results">
+    {listing.data?.items.length === 0 && <Empty icon={<SearchX size={20} />}>{filters.q || activeFilters.length ? <>No {people ? 'people' : 'projects'} match this search. <Link className="text-button"
+      to={browse}>Reset search</Link></> : `No ${people ? 'people' : 'open projects'} to show yet.`}</Empty>}
+    <div className="discovery-results stagger">
       {listing.data?.kind === 'people' && listing.data.items.map(person => <PersonResult key={person.id} person={person} />)}
       {listing.data?.kind === 'projects' && listing.data.items.map(project => <ProjectResult key={project.id}
         project={project} from={origin.pathname + origin.search} />)}
     </div>
-    {(filters.page > 1 || listing.data?.has_more) && <footer className="form-actions">
+    {(filters.page > 1 || listing.data?.has_more) && <footer className="pager">
       <button className="button secondary" disabled={filters.page <= 1} onClick={() => move(filters.page - 1)}>Previous</button>
       <span className="muted">Page {filters.page}</span>
       <button className="button secondary" disabled={!listing.data?.has_more || filters.page >= 100} onClick={() => move(filters.page + 1)}>Next</button>

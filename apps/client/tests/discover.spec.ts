@@ -1,9 +1,9 @@
 import { expect, test } from '@playwright/test'
-import { goToWorkspacePage, signInDemo, toggleWorkspaceTheme } from './demo'
+import { goToWorkspacePage, signInAs, toggleWorkspaceTheme } from './session'
 
 test('discover an open role, apply and join after the project lead accepts', async ({ page, browser }, info) => {
   test.setTimeout(55_000)
-  await signInDemo(page, 'Maya Chen')
+  await signInAs(page, 'Maya Chen')
   await page.getByRole('link', { name: 'New project' }).click()
   const title = 'Campus Garden Finder'
   await page.getByRole('textbox', { name: 'Project name' }).fill(title)
@@ -17,7 +17,7 @@ test('discover an open role, apply and join after the project lead accepts', asy
   const context = await browser.newContext({ viewport: { width: 390, height: 844 }, baseURL: info.project.use.baseURL })
   try {
     const student = await context.newPage()
-    await signInDemo(student, 'Alex Morgan')
+    await signInAs(student, 'Alex Morgan')
     await goToWorkspacePage(student, 'Discover')
     await student.getByRole('link', { name: 'People', exact: true }).click()
     await student.getByText('Filters', { exact: true }).click()
@@ -62,7 +62,7 @@ test('discover an open role, apply and join after the project lead accepts', asy
 
 test('Home saves a conversation and opens a project draft only on request', async ({ page, browser }, info) => {
   await page.setViewportSize({ width: 1440, height: 900 })
-  await signInDemo(page, 'Maya Chen')
+  await signInAs(page, 'Maya Chen')
   const composer = page.getByRole('textbox', { name: 'Describe your project idea' })
   const original = 'Build a campus art supply exchange.'
   await composer.fill(original)
@@ -82,7 +82,7 @@ test('Home saves a conversation and opens a project draft only on request', asyn
   const otherDevice = await browser.newContext({ baseURL: info.project.use.baseURL })
   try {
     const otherPage = await otherDevice.newPage()
-    await signInDemo(otherPage, 'Maya Chen')
+    await signInAs(otherPage, 'Maya Chen')
     await otherPage.getByText('Saved ideas', { exact: true }).click()
     await otherPage.getByRole('link', { name: original, exact: true }).click()
     await expect(otherPage.getByRole('article', { name: 'Idea feedback' })).toHaveCount(2)

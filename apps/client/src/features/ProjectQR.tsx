@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { QrCode } from 'lucide-react'
 import { QRCodeSVG } from 'qrcode.react'
+import { toast } from 'sonner'
 import { State } from '../components/common'
 import { api, teamRefresh } from '../lib/api'
 import type { IssuedJoinGrant, ProjectDetail } from '../lib/api'
@@ -49,7 +50,7 @@ export function ProjectQR({ project, token }: { project: ProjectDetail; token: s
       <QRCodeSVG value={link} size={176} level="M" marginSize={4} title="Formation team join QR code" />
       <label>Join link<input value={link} readOnly onFocus={event => event.target.select()} /></label>
       <button type="button" className="button secondary fit" onClick={() => {
-        void navigator.clipboard?.writeText(link).then(() => setCopied(true)).catch(() => setCopied(false))
+        void navigator.clipboard?.writeText(link).then(() => { setCopied(true); toast.success('Join link on your clipboard') }).catch(() => setCopied(false))
       }}>{copied ? 'Copied' : 'Copy link'}</button>
     </div>}
     {!!grants.data?.length && <details open={grants.data.some(item => item.state === 'active') || undefined}>

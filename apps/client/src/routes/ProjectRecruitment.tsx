@@ -4,7 +4,7 @@ import { flexRender, getCoreRowModel, getFilteredRowModel, getPaginationRowModel
 import type { ColumnDef } from '@tanstack/react-table'
 import { ArrowDown, ArrowLeft, ArrowUp, ArrowUpDown, ChevronLeft, ChevronRight, ExternalLink, Github } from 'lucide-react'
 import { Link, useParams } from 'react-router-dom'
-import { Avatar, State } from '../components/common'
+import { Avatar, Level, State } from '../components/common'
 import { api, ApiError, teamRefresh } from '../lib/api'
 import type { RecruitmentEntry } from '../lib/api'
 import { useOnline } from '../platform/offline'
@@ -74,7 +74,7 @@ export function ProjectRecruitment({ token }: { token: string }) {
       cell: ({ row }) => <span className="recruitment-capitalize">{row.original.kind}</span> },
     { id: 'fit', accessorFn: entry => entry.fit.level, header: 'Role fit', sortDescFirst: true,
       cell: ({ row: { original: { fit } } }) => <details className="recruitment-fit">
-        <summary><span className={'recruitment-fit-label level-' + fit.level}>{fit.level}/5 · {fitLabels[fit.level - 1]}</span></summary>
+        <summary><span className={'recruitment-fit-label level-' + fit.level}>{fit.level}/5 · {fitLabels[fit.level - 1]}</span><Level value={fit.level} small /></summary>
         <p>{fit.reason}</p>
       </details> },
     { accessorKey: 'github_url', header: 'GitHub', enableSorting: false,

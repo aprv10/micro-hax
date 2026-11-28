@@ -1,10 +1,10 @@
 import { useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ArrowLeft, CalendarDays, Clock3, Pencil, Plus, UsersRound } from 'lucide-react'
+import { ArrowLeft, CalendarDays, Clock3, FolderPlus, Pencil, Plus, UsersRound } from 'lucide-react'
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { Availability } from '../components/Availability'
-import { Avatar, ProjectIcon, ProjectRow, State } from '../components/common'
+import { Avatar, Capacity, Empty, Level, ProjectCard, ProjectIcon, Skeletons, State, openPlaces } from '../components/common'
 import { RoleFields, emptyRole } from '../components/RoleFields'
 import { ProficiencyGuide } from '../components/ProficiencyGuide'
 import { SentInvitations } from '../features/team-composer/SentInvitations'
@@ -34,13 +34,13 @@ export function Projects({ token, viewer }: { token: string; viewer: string }) {
   return <div className="page">
     <header className="page-title"><h1>My projects</h1>
       <Link className="button primary top-action" to="/projects/new"><Plus size={17} aria-hidden="true" /> New project</Link></header>
-    {list.isPending && <State>Loading your projects…</State>}
+    {list.isPending && <Skeletons label="Loading your projects…" />}
     {list.error && <State error>{list.error.message} <button className="text-button" onClick={() => list.refetch()}>Retry</button></State>}
-    {list.data?.length === 0 && <State>No projects yet. <Link className="text-button" to="/discover">Find an open role</Link></State>}
+    {list.data?.length === 0 && <Empty icon={<FolderPlus size={20} />}>No projects yet. <Link className="text-button" to="/discover">Find an open role</Link></Empty>}
     <div className="project-groups">
       {groups.map(({ title, projects }) => !!projects.length && <section key={title} aria-label={title}>
         <h2>{title}</h2>
-        <div className="project-list">{projects.map(project => <ProjectRow key={project.id} project={project} detail />)}</div>
+        <div className="project-grid stagger">{projects.map(project => <ProjectCard key={project.id} project={project} />)}</div>
       </section>)}
     </div>
   </div>
@@ -183,6 +183,11 @@ export function ProjectPage({ token, viewer }: { token: string; viewer: string }
         </Link>}
       </header>
       <p className="project-description project-intro">{project.description}</p>
+      <div className="stat-row" style={{ marginTop: 20 }}>
+        <div className="stat"><strong>{project.member_count}/{project.team_size}</strong><span>Members</span></div>
+        <div className="stat"><strong>{openPlaces(project.roles)}</strong><span>Open places</span></div>
+        <div className="stat"><strong>{project.min_overlap * 2}h</strong><span>Shared a week</span></div>
+      </div>
       <div className="workspace-grid">
         <div className="stack">
           {!member && project.state === 'recruiting' && <ProjectApplication key={project.id} token={token} project={project} />}
@@ -197,12 +202,13 @@ export function ProjectPage({ token, viewer }: { token: string; viewer: string }
             </div>
             {project.roles.length === 0 && <p className="muted">Recruiting is paused. There are no roles.</p>}
             {project.roles.map(role => <div className="role-display" key={role.id}>
-              <div><h3>{role.name}</h3><p className="muted">
+              <div className="role-head"><div><h3>{role.name}</h3><p className="muted">
                 {role.capacity - role.filled - role.reserved} of {role.capacity} available
                 {role.reserved > 0 ? ' · ' + role.reserved + ' pending' : ''}
               </p></div>
+              <Capacity filled={role.filled} reserved={role.reserved} total={role.capacity} /></div>
               {!!role.skills.length && <div className="tag-group">{role.skills.map(skill => <span className="tag" key={skill.name}>
-                {skill.name} · {skillLevel(skill.minimum)}{skill.mandatory ? '' : ' preferred'}
+                {skill.name} · {skillLevel(skill.minimum)}{skill.mandatory ? '' : ' preferred'} <Level value={skill.minimum} small />
               </span>)}</div>}
             </div>)}
           </section>

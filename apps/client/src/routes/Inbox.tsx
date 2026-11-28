@@ -1,6 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useSearchParams } from 'react-router-dom'
-import { Avatar, State } from '../components/common'
+import { Inbox as InboxIcon } from 'lucide-react'
+import { Avatar, Empty, State } from '../components/common'
+import { Tabs } from '../components/Tabs'
 import { ApplicationInbox } from '../features/ApplicationInbox'
 import { UpdatesInbox } from '../features/UpdatesInbox'
 import { api, teamRefresh } from '../lib/api'
@@ -23,14 +25,14 @@ function Invitations({ token }: { token: string }) {
   })
   if (inbox.isPending) return <State>{online ? 'Loading invitations…' : 'Connect to review invitations.'}</State>
   if (inbox.error) return <State error>{inbox.error.message} <button className="text-button" onClick={() => inbox.refetch()}>Retry</button></State>
-  if (!inbox.data.length) return <State>No invitations yet. <Link className="text-button" to="/discover">Find an open role</Link></State>
+  if (!inbox.data.length) return <Empty icon={<InboxIcon size={20} />}>No invitations yet. <Link className="text-button" to="/discover">Find an open role</Link></Empty>
   const sections = [
     { label: 'Needs a reply', items: inbox.data.filter(item => item.state === 'pending') },
     { label: 'Past invitations', items: inbox.data.filter(item => item.state !== 'pending') },
   ]
   return <div className="stack inbox-groups">
     {!online && <State>Connect to reply to invitations.</State>}
-    {sections.map(({ label, items }) => !!items.length && <section className="inbox-group" aria-label={label} key={label}>
+    {sections.map(({ label, items }) => !!items.length && <section className="inbox-group stagger" aria-label={label} key={label}>
       <h2>{label}</h2>
       {items.map(invitation => <article key={invitation.id} className="inbox-entry" data-pending={invitation.state === 'pending' || undefined}>
         <div className="composer-heading"><Avatar name={invitation.owner_name} /><div>
@@ -58,11 +60,11 @@ export function Inbox({ token }: { token: string }) {
   const updates = params.get('view') === 'updates'
   return <div className="page form-page">
     <header className="page-title"><h1>Inbox</h1></header>
-    <nav className="discovery-tabs inbox-tabs" aria-label="Inbox views">
-      <Link aria-current={!applications && !updates ? 'page' : undefined} to="/inbox">Invitations</Link>
-      <Link aria-current={applications ? 'page' : undefined} to="/inbox?view=applications">Applications</Link>
-      <Link aria-current={updates ? 'page' : undefined} to="/inbox?view=updates">Updates</Link>
-    </nav>
+    <Tabs className="inbox-tabs" label="Inbox views" items={[
+      { to: '/inbox', label: 'Invitations', current: !applications && !updates },
+      { to: '/inbox?view=applications', label: 'Applications', current: applications },
+      { to: '/inbox?view=updates', label: 'Updates', current: updates },
+    ]} />
     {updates ? <UpdatesInbox token={token} /> : applications ? <ApplicationInbox token={token} /> : <Invitations token={token} />}
   </div>
 }

@@ -1,7 +1,7 @@
 import { Capacitor, registerPlugin } from '@capacitor/core'
 import type { Profile } from '../lib/api'
 
-export type DeviceSession = { token: string; key: string; demo: boolean; refreshToken?: string }
+export type DeviceSession = { token: string; key: string; refreshToken?: string }
 type Capabilities = { biometrics: boolean; savedSession: boolean; push: boolean }
 type NativeProfileResult = { changed: false } | { changed: true; name: string; bio: string; interests: string }
 
