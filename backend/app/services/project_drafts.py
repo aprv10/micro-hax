@@ -121,10 +121,8 @@ def claim(db, account, model, prompt_hash, now, schema):
             return state, None
     if db.one("SELECT id FROM ai_draft_runs WHERE state='limited' AND started>? LIMIT 1", (now - 90,)):
         return "limited", None
-    budget = db.one("""SELECT COUNT(*) AS total, COUNT(CASE WHEN actor_id=? THEN 1 END) AS own
-                       FROM ai_draft_runs WHERE started>=?""", (account, now - now % 86400))
-    if (budget["total"] >= limit("FORMATION_GROQ_DAILY_DRAFTS", 30, 0, 1000)
-            or budget["own"] >= limit("FORMATION_GROQ_DRAFTS_PER_ACCOUNT", 6, 0, 1000)):
+    budget = db.one("SELECT COUNT(*) AS total FROM ai_draft_runs WHERE started>=?", (now - now % 86400,))
+    if budget["total"] >= limit("FORMATION_GROQ_DAILY_DRAFTS", 30, 0, 1000):
         return "limited", None
     run = uid()
     db.run("""INSERT INTO ai_draft_runs(id, actor_id, model, prompt_hash, state, started)
