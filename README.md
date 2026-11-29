@@ -53,7 +53,7 @@ Open [Formation](http://127.0.0.1:5173/) and create an account. Open the confirm
 
 ## Demo walkthrough
 
-With `FORMATION_DEMO=1`, the API adds **12 synthetic profiles and 7 recruiting projects** without overwriting existing records. Use your own signed-in account for the browser walkthrough.
+With `FORMATION_DEMO=1`, the API adds **28 synthetic profiles and 10 recruiting projects** without overwriting existing records. Use your own signed-in account for the browser walkthrough. To see teammate suggestions for a FinTech project, try roles that need React and JavaScript, Python and REST APIs, or pitch deck design. Several sample teammates share Saturday 1:30–3:30 p.m. IST. Add a time you can share in **Profile → Availability** if your project requires shared hours.
 
 1. **Set up a profile.** Add a skill you can offer and choose one or more weekly time ranges. Open Discover and search for **Equipment Library**, then filter by **SQLite**.
 2. **Work through an idea.** On Home, enter “Help students share surplus food after campus events.” Look for **Campus Food Share** and the reason it matched. Choose **Summarize idea** or open an editable draft with **Draft a project**.
