@@ -57,10 +57,10 @@ Search accepts `q`, `skill`, `proficiency`, `shared_blocks`, `sort`, `page` and 
 | `GET /idea-conversations?page=1` | List the account's saved ideas, latest activity first, up to 20 per page |
 | `POST /idea-conversations` | Start and save a conversation with a client-generated UUID `id` and the first `message` |
 | `GET /idea-conversations/{id}` | Read the last 20 turns. Pass `before` with a turn position to read earlier turns. |
-| `POST /idea-conversations/{id}/turns` | Send a `message` or request an editable draft with a null message. Send the current `version` and a unique `request_id`. |
+| `POST /idea-conversations/{id}/turns` | Send a `message`, request an editable draft with a null message, or send `action: summarize` with a null message to recap the idea. Send the current `version` and a unique `request_id`. |
 | `DELETE /idea-conversations/{id}` | Remove the account's conversation and generated drafts |
 
-A reply includes feedback and up to three projects that still have open roles when read. A draft reply contains a project that can be opened in the editor. Saving an idea never creates a project. The API returns 404 for another account's ideas and 409 when a different send has changed the conversation. Retrying a completed send with the same request ID and message returns the saved conversation.
+A reply includes feedback and up to three projects that still have open roles when read. A draft reply contains a project that can be opened in the editor. A recap sets `summary` to true and puts the recap in `feedback`. Saving an idea never creates a project. The API returns 404 for another account's ideas and 409 when a different send has changed the conversation. Retrying a completed send with the same request ID and input returns the saved conversation.
 
 ## QR and device updates
 

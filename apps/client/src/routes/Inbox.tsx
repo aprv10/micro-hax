@@ -21,16 +21,19 @@ function Invitations({ token }: { token: string }) {
       void client.invalidateQueries({ queryKey: ['inbox'] })
       void client.invalidateQueries({ queryKey: ['project', invitation.project_id] })
       void client.invalidateQueries({ queryKey: ['projects'] })
+      void client.invalidateQueries({ queryKey: ['discover'] })
+      void client.invalidateQueries({ queryKey: ['device-updates'] })
     },
   })
   if (inbox.isPending) return <State>{online ? 'Loading invitations…' : 'Connect to review invitations.'}</State>
-  if (inbox.error) return <State error>{inbox.error.message} <button className="text-button" onClick={() => inbox.refetch()}>Retry</button></State>
-  if (!inbox.data.length) return <Empty icon={<InboxIcon size={20} />}>No invitations yet. <Link className="text-button" to="/discover">Find an open role</Link></Empty>
+  const error = inbox.error && <State error>{inbox.error.message} {online && <button className="text-button" onClick={() => inbox.refetch()}>Retry</button>}</State>
+  if (!inbox.data?.length) return error || <Empty icon={<InboxIcon size={20} />}>No invitations yet. <Link className="text-button" to="/discover">Find an open role</Link></Empty>
   const sections = [
     { label: 'Needs a reply', items: inbox.data.filter(item => item.state === 'pending') },
     { label: 'Past invitations', items: inbox.data.filter(item => item.state !== 'pending') },
   ]
   return <div className="stack inbox-groups">
+    {error}
     {!online && <State>Connect to reply to invitations.</State>}
     {sections.map(({ label, items }) => !!items.length && <section className="inbox-group stagger" aria-label={label} key={label}>
       <h2>{label}</h2>

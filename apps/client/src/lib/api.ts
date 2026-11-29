@@ -60,7 +60,7 @@ export type IdeaSummary = { id: string; title: string; updated: number; version:
 export type IdeaList = { items: IdeaSummary[]; has_more: boolean }
 export type IdeaTurn = {
   position: number; message: string | null; feedback: string; source: 'groq' | 'basic'
-  matches: { id: string; title: string; open_roles: number; reason: string }[]; draft: Draft | null
+  matches: { id: string; title: string; open_roles: number; reason: string }[]; draft: Draft | null; summary?: boolean
 }
 export type IdeaConversation = IdeaSummary & { turns: IdeaTurn[]; has_older: boolean }
 export type TeamPlan = { responsibilities: { person: string; role: string }[]; shared_slots: number[]; milestones: string[] }
@@ -162,9 +162,9 @@ export const api = {
     request<IdeaConversation>('/idea-conversations/' + encodeURIComponent(id) + (before ? '?before=' + before : ''), token),
   startIdea: (token: string, id: string, message: string) =>
     request<IdeaConversation>('/idea-conversations', token, 'POST', { id, message }),
-  continueIdea: (token: string, id: string, request_id: string, version: number, message: string | null) =>
+  continueIdea: (token: string, id: string, request_id: string, version: number, message: string | null, action?: 'summarize') =>
     request<IdeaConversation>('/idea-conversations/' + encodeURIComponent(id) + '/turns', token, 'POST',
-      { request_id, version, message }),
+      { request_id, version, message, action }),
   deleteIdea: (token: string, id: string) =>
     request<{ deleted: boolean }>('/idea-conversations/' + encodeURIComponent(id), token, 'DELETE'),
   teamPlan: (token: string, id: string) => request<TeamPlan>('/projects/' + encodeURIComponent(id) + '/plan', token),

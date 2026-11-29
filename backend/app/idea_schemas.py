@@ -1,7 +1,7 @@
 from typing import Annotated, Literal
 from uuid import UUID
 
-from pydantic import BaseModel, Field, StringConstraints
+from pydantic import BaseModel, Field, StringConstraints, model_validator
 
 from .discovery_schemas import DraftResponse
 from .schemas import Input
@@ -17,7 +17,14 @@ class StartIdea(Input):
 class ContinueIdea(Input):
     request_id: UUID
     version: int = Field(ge=1)
-    message: IdeaMessage | None = None  # A message-free turn explicitly requests a draft.
+    message: IdeaMessage | None = None  # Older clients request drafts by omitting the message.
+    action: Literal["summarize"] | None = None
+
+    @model_validator(mode="after")
+    def one_task(self):
+        if self.action and self.message is not None:
+            raise ValueError("Send a message or request a summary separately.")
+        return self
 
 
 class IdeaSummary(BaseModel):
@@ -46,6 +53,7 @@ class IdeaTurn(BaseModel):
     source: Literal["groq", "basic"]
     matches: list[IdeaMatch]
     draft: DraftResponse | None = None
+    summary: bool = False
 
 
 class IdeaConversation(IdeaSummary):

@@ -1,17 +1,17 @@
 import { useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { ArrowUpRight, Link2, Pencil, Plus, Trash2 } from 'lucide-react'
+import { ArrowUpRight, Link2, Pencil, Trash2 } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
 import { Availability } from '../components/Availability'
 import { Avatar, Level, State } from '../components/common'
-import { ProficiencyGuide } from '../components/ProficiencyGuide'
+import { ProfileSkills } from '../components/ProfileSkills'
 import { DeviceSettings } from '../features/DeviceSettings'
 import type { DeviceSession } from '../platform/device'
 import { useOnline } from '../platform/offline'
 import { api } from '../lib/api'
-import type { Profile as ProfileData, ProfileInput, Skill } from '../lib/api'
-import { skillLevel, skillLevels } from '../lib/skillLevels'
+import type { Profile as ProfileData, ProfileInput } from '../lib/api'
+import { skillLevel } from '../lib/skillLevels'
 import { slotLabel, timezone, weekdays, weeklySlots } from '../lib/weeklySlots'
 
 function editableProfile({ id, onboarded, ...profile }: ProfileData): ProfileInput {
@@ -46,9 +46,6 @@ export function Profile({ person, token, session }: { person: ProfileData; token
     if (!save.isPending) save.reset()
     setForm(previous => ({ ...previous, [key]: value }))
   }
-  function setSkill(index: number, fields: Partial<Skill>) {
-    set('skills', form.skills.map((skill, current) => current === index ? { ...skill, ...fields } : skill))
-  }
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     if (online && !save.isPending) save.mutate()
@@ -58,6 +55,7 @@ export function Profile({ person, token, session }: { person: ProfileData; token
   const slots = person.slots.filter(id => weeklySlots[id]).sort((a, b) => weeklySlots[a].day - weeklySlots[b].day
     || weeklySlots[a].start.localeCompare(weeklySlots[b].start))
   const days = weekdays.filter((_, index) => slots.some(id => weeklySlots[id].day === index))
+  const offered = person.skills.filter(skill => !skill.learning)
 
   return <div className="page profile-page">
     <header className="page-title"><h1>{person.onboarded ? 'Your profile' : 'Set up your profile'}</h1></header>
@@ -79,9 +77,9 @@ export function Profile({ person, token, session }: { person: ProfileData; token
       {person.bio.trim() && <p className="profile-bio">{person.bio}</p>}
       <dl className="profile-details">
         {details.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
-        {!!person.skills.length && <div><dt>Skills</dt><dd><ul className="profile-skill-list">
-          {person.skills.map(skill => <li key={skill.name + ':' + skill.learning}>
-            <div><strong>{skill.name}</strong><span>{skillLevel(skill.proficiency)}{skill.learning ? ' · Learning' : ''}</span></div>
+        {!!offered.length && <div><dt>Skills</dt><dd><ul className="profile-skill-list">
+          {offered.map(skill => <li key={skill.name}>
+            <div><strong>{skill.name}</strong><span>{skillLevel(skill.proficiency)}</span></div>
             <Level value={skill.proficiency} small />
           </li>)}
         </ul></dd></div>}
@@ -98,7 +96,7 @@ export function Profile({ person, token, session }: { person: ProfileData; token
       </div>
     </section>
     {save.isSuccess && <State>Profile saved.</State>}
-    <DeviceSettings session={session} person={person} onProfile={profile => queryClient.setQueryData(['profile'], profile)} />
+    <DeviceSettings session={session} />
     <dialog className="profile-dialog" ref={dialog} aria-labelledby="edit-profile-title" onClose={() => editButton.current?.focus()}
       onCancel={event => { if (save.isPending) event.preventDefault() }}>
       <form className="profile-form" onSubmit={submit}>
@@ -119,20 +117,7 @@ export function Profile({ person, token, session }: { person: ProfileData; token
             </section>
             <section className="form-section">
               <h3>Skills</h3>
-              <ProficiencyGuide />
-              {form.skills.map((skill, index) => <div className="skill-editor" key={index}>
-                <label>Skill<input required maxLength={80} value={skill.name} onChange={event => setSkill(index, { name: event.target.value })} /></label>
-                <label>Proficiency<select value={skill.proficiency} onChange={event => setSkill(index, { proficiency: Number(event.target.value) })}>
-                  {skillLevels.map(level => <option key={level.value} value={level.value}>{level.label}</option>)}
-                </select></label>
-                <label>Goal<select value={skill.learning ? 'learn' : 'contribute'} onChange={event => setSkill(index, { learning: event.target.value === 'learn' })}>
-                  <option value="contribute">Contribute</option><option value="learn">Learn</option>
-                </select></label>
-                <button type="button" className="icon-button" aria-label={'Remove skill ' + (index + 1)}
-                  onClick={() => set('skills', form.skills.filter((_, current) => current !== index))}><Trash2 size={17} /></button>
-              </div>)}
-              <button type="button" className="button secondary fit" disabled={form.skills.length >= 24}
-                onClick={() => set('skills', [...form.skills, { name: '', proficiency: 3, learning: false }])}><Plus size={16} /> Add skill</button>
+              <ProfileSkills skills={form.skills} onChange={skills => set('skills', skills)} />
             </section>
             <section className="form-section">
               <h3>Portfolio links</h3>

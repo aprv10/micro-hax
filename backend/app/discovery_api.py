@@ -49,7 +49,7 @@ def discovery_routes(database, actor, rate_limit):
     @router.post("/idea-conversations/{idea_id}/turns", response_model=IdeaConversation)
     def continue_idea(idea_id: UUID, data: ContinueIdea, account: str = Depends(actor)):
         rate_limit.check("idea-turn", account, 20)
-        return idea_conversations.add_turn(database, account, str(idea_id), str(data.request_id), data.version, data.message)
+        return idea_conversations.add_turn(database, account, str(idea_id), str(data.request_id), data.version, data.message, data.action)
 
     @router.delete("/idea-conversations/{idea_id}")
     def remove_idea(idea_id: UUID, account: str = Depends(actor)):

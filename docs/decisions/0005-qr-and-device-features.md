@@ -8,7 +8,7 @@ Confirmation uses the project lock shared with invitations and applications. It 
 
 ## Android integration
 
-The Android build uses the same React views and API. Its native bridge opens the Google Code Scanner and the device's speech recognition activity. Users can paste a link or type an idea when a device service is unavailable. The native Profile screen reads name, bio, interests, skills and availability, and can edit the first three while online. Full profile editing remains available on the shared screen. The theme button also updates the Android system bar appearance. [Google Code Scanner](https://developers.google.com/ml-kit/vision/barcode-scanning/code-scanner) · [Capacitor Android plugin guide](https://capacitorjs.com/docs/plugins/android)
+The Android build uses the same React views and API. Its native bridge opens the Google Code Scanner and the device's speech recognition activity. Users can paste a link or type an idea when a device service is unavailable. Profile editing opens from the pencil icon on the shared Profile screen. Android settings contains biometric and push controls. The theme button also updates the Android system bar appearance. [Google Code Scanner](https://developers.google.com/ml-kit/vision/barcode-scanning/code-scanner) · [Capacitor Android plugin guide](https://capacitorjs.com/docs/plugins/android)
 
 Users can opt into biometric unlock after signing in. Android Keystore requires biometric authentication to open the key that protects saved session tokens. A signed-in process can protect a refreshed token with the unlocked key. Signing out clears saved tokens and offline records. [Android biometric authentication](https://developer.android.com/identity/sign-in/biometric-auth)
 

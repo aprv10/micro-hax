@@ -368,16 +368,23 @@ details[open] > summary { margin-bottom: 10px; color: var(--text); }
 
 /* ---------- Availability ---------- */
 .availability { display: grid; gap: 10px; }
-.day-picker, .slot-grid { display: grid; gap: 6px; grid-template-columns: repeat(7, minmax(0, 1fr)); }
-.slot-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
-.chip-button {
-  min-height: 38px; padding: 4px 2px; border: 1px solid var(--line); border-radius: 8px; color: var(--muted); background: var(--hover); font-size: 12.5px; font-weight: 520;
-  font-variant-numeric: tabular-nums; transition: background-color var(--fast) var(--ease-out), color var(--fast) var(--ease-out), border-color var(--fast) var(--ease-out), transform 120ms var(--ease-out);
+.availability-head { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 6px 12px; }
+.availability-week { border-block: 1px solid var(--line); }
+.availability-day { display: grid; grid-template-columns: 116px minmax(0, 1fr) 40px; align-items: start; gap: 8px; padding: 7px 0; }
+.availability-day + .availability-day { border-top: 1px solid var(--line); }
+.availability-day-label { display: flex; align-items: center; min-height: 44px; gap: 9px; cursor: pointer; }
+.availability-day-label input { flex: none; }
+.availability-ranges { min-height: 44px; display: grid; align-content: center; gap: 6px; }
+.availability-range { display: grid; grid-template-columns: minmax(0, 90px) auto minmax(0, 140px) 38px; align-items: center; gap: 5px; font-variant-numeric: tabular-nums; }
+.availability-range select { min-height: 44px; padding-inline: 6px; }
+.availability-range > span { color: var(--muted); }
+.availability .icon-button { min-height: 44px; }
+.availability-add { grid-column: 3; grid-row: 1; }
+@media (max-width: 560px) {
+  .availability-day { grid-template-columns: minmax(0, 1fr) 40px; gap: 0 6px; }
+  .availability-ranges { grid-column: 1 / -1; grid-row: 2; min-height: 32px; }
+  .availability-add { grid-column: 2; }
 }
-.chip-button:active { transform: scale(.96); }
-@media (hover: hover) { .chip-button:hover { color: var(--text); border-color: var(--line-strong); } }
-.chip-button[aria-pressed=true] { background: var(--accent-soft); color: var(--accent-text); border-color: color-mix(in srgb, var(--accent) 45%, transparent); }
-.day-dot { display: inline-block; margin-left: 3px; width: 4px; height: 4px; border-radius: 50%; background: currentColor; vertical-align: top; }
 
 /* ---------- Team composer ---------- */
 .composer-heading, .composer-controls, .sent-row, .team-options { display: flex; align-items: center; gap: 10px; min-width: 0; }
@@ -465,7 +472,6 @@ details[open] > summary { margin-bottom: 10px; color: var(--text); }
 .onboarding-times { margin-top: 5px; font-size: 12px; }
 .onboarding-times ul { margin: 0; padding-left: 18px; color: var(--muted); }
 .profile-skill-groups, .profile-skill-group { display: grid; gap: 12px; }
-.profile-skill-group + .profile-skill-group { padding-top: 14px; border-top: 1px solid var(--line); }
 .profile-skill-row { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(105px, 1fr) 36px; gap: 8px; align-items: end; }
 
 /* ---------- Profile ---------- */

@@ -22,12 +22,13 @@ function requestId() {
 }
 
 function SavedIdeas({ token, selected, online }: { token: string; selected: string; online: boolean }) {
+  const [open, setOpen] = useState(false)
   const [page, setPage] = useState(1)
-  const ideas = useQuery({ queryKey: ['idea-list', page], queryFn: () => api.ideas(token, page), enabled: online, refetchOnMount: 'always' })
+  const ideas = useQuery({ queryKey: ['idea-list', page], queryFn: () => api.ideas(token, page), enabled: online && open })
   useEffect(() => {
     if (page > 1 && ideas.data?.items.length === 0) setPage(previous => previous - 1)
   }, [page, ideas.data])
-  return <details className="saved-ideas">
+  return <details className="saved-ideas" onToggle={event => setOpen(event.currentTarget.open)}>
     <summary><History size={16} aria-hidden="true" /> Saved ideas</summary>
     {!online && !ideas.data && <State>Connect to open saved ideas.</State>}
     {online && ideas.isPending && <State>Loading saved ideas…</State>}
@@ -48,14 +49,15 @@ function SavedIdeas({ token, selected, online }: { token: string; selected: stri
 }
 
 function Reply({ turn, id }: { turn: IdeaTurn; id: string }) {
+  const title = turn.draft ? 'Project draft' : turn.summary ? 'Idea summary' : 'Formation'
   return <li className="idea-turn">
     {turn.message && <div className="idea-message"><span>You</span><p>{turn.message}</p></div>}
-    <article className="idea-reply" aria-label={turn.draft ? 'Project draft' : 'Idea feedback'}>
-      <span className="idea-reply-author">{turn.draft ? 'Project draft' : 'Formation'}</span>
+    <article className="idea-reply" aria-label={title === 'Formation' ? 'Idea feedback' : title}>
+      <span className="idea-reply-author">{title}</span>
       <p>{turn.feedback}</p>
       {turn.draft ? <Link className="button secondary fit" to={'/projects/new?idea=' + encodeURIComponent(id) + '&turn=' + turn.position}>
         Edit project draft <ArrowRight size={15} aria-hidden="true" />
-      </Link> : <div className="idea-matches">
+      </Link> : turn.summary ? (turn.source === 'basic' && <p className="muted idea-basic">From your original idea and latest note.</p>) : <div className="idea-matches">
         <h2>Related projects</h2>
         {turn.matches.length ? <ul>
           {turn.matches.map(match => <li key={match.id}>
@@ -72,6 +74,8 @@ function Reply({ turn, id }: { turn: IdeaTurn; id: string }) {
   </li>
 }
 
+type IdeaRequest = { id: string; message: string | null; action?: 'summarize' }
+
 function Conversation({ token, id, online }: { token: string; id: string; online: boolean }) {
   const client = useQueryClient()
   const navigate = useNavigate()
@@ -80,7 +84,7 @@ function Conversation({ token, id, online }: { token: string; id: string; online
   const [text, setText] = useState('')
   const [older, setOlder] = useState<IdeaTurn[]>([])
   const [hasOlder, setHasOlder] = useState<boolean>()
-  const [attempt, setAttempt] = useState<{ id: string; message: string | null }>()
+  const [attempt, setAttempt] = useState<IdeaRequest>()
   useEffect(() => {
     active.current = true
     return () => { active.current = false }
@@ -93,8 +97,8 @@ function Conversation({ token, id, online }: { token: string; id: string; online
     setHasOlder(data.has_older)
   } })
   const send = useMutation({
-    mutationFn: ({ id: submittedId, message }: { id: string; message: string | null }) => id && conversation
-      ? api.continueIdea(token, id, submittedId, conversation.version, message)
+    mutationFn: ({ id: submittedId, message, action }: IdeaRequest) => id && conversation
+      ? api.continueIdea(token, id, submittedId, conversation.version, message, action)
       : api.startIdea(token, submittedId, message ?? ''),
     networkMode: 'always',
     onSuccess: (data: IdeaConversation, sent) => {
@@ -127,11 +131,11 @@ function Conversation({ token, id, online }: { token: string; id: string; online
   } })
   const ready = online && (!id || !!conversation) && !send.isPending && !voice.isPending && !remove.isPending
   const feedbackError = send.error instanceof ApiError && send.error.status === 409 && id
-    ? 'This idea changed. Your message is still here. Try sending it again.' : send.error?.message
+    ? 'This idea changed. Try again after the conversation reloads.' : send.error?.message
 
-  function submit(message: string | null) {
+  function submit(message: string | null, action?: 'summarize') {
     if (!ready || (message !== null && message.length < 2)) return
-    const next = attempt?.message === message ? attempt : { id: requestId(), message }
+    const next = attempt?.message === message && attempt.action === action ? attempt : { id: requestId(), message, action }
     setAttempt(next)
     send.mutate(next)
   }
@@ -180,14 +184,16 @@ function Conversation({ token, id, online }: { token: string; id: string; online
           </button>
         </div>
       </div>
-      <div className="idea-form-footer">
-        {!id && <span className="muted">Ideas are saved to your account.</span>}
-        {conversation && <button className="button secondary" type="button" disabled={!ready} onClick={() => submit(null)}>
+      {conversation && <div className="idea-form-footer">
+        <button className="button secondary" type="button" disabled={!ready} onClick={() => submit(null, 'summarize')}>
+          Summarize idea
+        </button>
+        <button className="button secondary" type="button" disabled={!ready} onClick={() => submit(null)}>
           <FileText size={16} aria-hidden="true" /> Draft a project
-        </button>}
-      </div>
+        </button>
+      </div>}
       <span className="visually-hidden" role="status">{!send.isPending && turns.length ? 'Idea conversation updated.' : ''}</span>
-      {send.isPending && <State>{send.variables.message === null ? 'Preparing your draft…' : 'Thinking through your idea…'}</State>}
+      {send.isPending && <State>{send.variables.action ? 'Summarizing your idea…' : send.variables.message === null ? 'Preparing your draft…' : 'Thinking through your idea…'}</State>}
       {voice.isPending && <State>Opening voice input…</State>}
       {voice.error && <State error>{voice.error.message}</State>}
       {feedbackError && <State error>{feedbackError}</State>}

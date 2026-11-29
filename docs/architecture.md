@@ -21,7 +21,7 @@ flowchart LR
     Services --> DB[(SQLite locally, PostgreSQL when configured)]
 ```
 
-FastAPI, profiles and projects run as one application. The API checks the identity on each protected request. Creating a project stores its roles, skill requirements and owner membership in one transaction. The web path has local verification. See the [README](../README.md) for hosted and Android verification status.
+FastAPI, profiles and projects run as one application. The API checks the identity on each protected request. After sign-in, Home starts loading its project lists while the profile loads. The saved ideas list loads when opened. Creating a project stores its roles, skill requirements and owner membership in one transaction. The web path has local verification. See the [README](../README.md) for hosted and Android verification status.
 
 ```mermaid
 sequenceDiagram
@@ -53,4 +53,4 @@ flowchart LR
     Acceptance --> Membership[Transactional membership update]
 ```
 
-Team optimization runs in the API process. For an idea reply, Groq provides feedback and search terms. Formation finds real projects with open roles and saves the reply to the student's account. An explicit draft request prepares a project for the existing editor. Project creation and team decisions require separate actions and run through the normal application services. The workspace and inbox refresh every ten seconds while visible and on focus. Push uses notification records created in the same transaction as the team update. See the [device decision](decisions/0005-qr-and-device-features.md) for setup and verification limits.
+Team optimization runs in the API process. For an idea reply, Groq provides feedback and search terms. Formation finds real projects with open roles and saves the reply to the student's account. The student can request a short summary or a draft for the existing project editor. Project creation and team decisions require separate actions and run through the normal application services. The workspace and inbox refresh every ten seconds while visible and on focus. Push uses notification records created in the same transaction as the team update. See the [device decision](decisions/0005-qr-and-device-features.md) for setup and verification limits.

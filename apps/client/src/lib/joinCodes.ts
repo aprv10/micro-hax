@@ -19,10 +19,14 @@ export function joinPath(code: string) {
   return '/join#code=' + code
 }
 
+export function nativeJoinLink(code: string) {
+  return 'formation://join?code=' + code
+}
+
 export function shareJoinCode(code: string, native: boolean) {
   const base = import.meta.env.VITE_PUBLIC_APP_URL?.trim().replace(/\/$/, '')
   if (base && /^https?:\/\//.test(base)) return base + joinPath(code)
-  return native ? 'formation://join?code=' + code : window.location.origin + joinPath(code)
+  return native ? nativeJoinLink(code) : window.location.origin + joinPath(code)
 }
 
 export function codeFromHash(hash: string) {

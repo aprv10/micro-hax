@@ -33,7 +33,6 @@ function ProjectResult({ project, from }: { project: DiscoveredProject; from: st
 
 function PersonResult({ person }: { person: DiscoveredPerson }) {
   const offered = person.skills.filter(skill => !skill.learning)
-  const learning = person.skills.filter(skill => skill.learning)
   return <article className="discovery-card">
     <div className="composer-heading"><Avatar name={person.name} /><div><h2>{person.name}</h2>
       {person.interests && <p className="muted">{person.interests}</p>}</div></div>
@@ -41,7 +40,6 @@ function PersonResult({ person }: { person: DiscoveredPerson }) {
     {!!offered.length && <div className="tag-group">{offered.map(skill => <span className="tag" key={skill.name}>
       {skill.name} · {skillLevel(skill.proficiency)} <Level value={skill.proficiency} small />
     </span>)}</div>}
-    {!!learning.length && <p className="muted">Learning {learning.map(skill => skill.name).join(', ')}</p>}
     <div className="discovery-foot"><span className="discovery-meta"><Clock3 size={15} aria-hidden="true" /> {person.shared_blocks * 2} shared hours a week</span></div>
   </article>
 }

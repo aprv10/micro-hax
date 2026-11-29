@@ -31,9 +31,9 @@ test('new students can review, go back and finish profile setup on mobile', asyn
   await page.reload()
   await expect(page.getByRole('textbox', { name: 'Skill name' })).toHaveValue('Illustration')
   await page.getByRole('button', { name: 'Continue' }).click()
-  await expect(page.getByText('Choose two-hour blocks in your local time (Calcutta).').or(
-    page.getByText('Choose two-hour blocks in your local time (Kolkata).'))).toBeVisible()
-  await page.getByRole('button', { name: 'Mon 05:30–07:30' }).click()
+  await expect(page.getByText(/Local time · (Calcutta|Kolkata)/)).toBeVisible()
+  await page.getByRole('checkbox', { name: 'Monday', exact: true }).check()
+  await expect(page.getByRole('combobox', { name: 'Monday start time' })).toBeVisible()
   await page.getByRole('button', { name: 'Continue' }).click()
   await expect(page.getByRole('heading', { name: 'Review your profile' })).toBeVisible()
   await expect(page.getByText('Illustration · Advanced')).toBeVisible()

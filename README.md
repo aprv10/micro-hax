@@ -1,39 +1,88 @@
 # Formation
 
-Formation helps students turn a project idea into a team. This repository is being built in phases for the Microland hiring hackathon.
+Formation helps students turn an idea into a project team. Start a project, find an open role, or recruit teammates by skill and shared weekly availability. The same workspace runs on the web and in a Capacitor Android app.
 
-## What works now
+| Workflow | What you can do |
+| --- | --- |
+| Explore an idea | Get feedback and links to recruiting projects with reasons for each match. Request a summary or an editable draft. |
+| Find a role | Search projects or people, filter by skill and shared time, and track applications in Inbox. |
+| Build a team | Compare team suggestions, review the exact invitation messages, and approve them before sending. |
+| Join from a QR code | Review the project and role, then confirm. Codes expire and can be used once. |
 
-The web app has a public landing page, email and Google sign-up at `/signup`, sign-in at `/signin`, profile editing, project creation and a saved workspace. The team matcher assigns available students to roles based on proficiency and common working time. Owners can try alternatives, lock a proposed assignment, replace a candidate and approve exact invitation messages. Invitees can accept or decline in their inbox. A pending invitation reserves a place, and accepting joins the team.
+Groq helps interpret ideas. Formation checks real project openings, calculates skill and schedule fit, and handles all writes through the normal application rules. Drafting an idea does not create a project or send an invitation.
 
-The sidebar stays visible on desktop and opens from **Menu** on phones. The app supports light and dark themes. A Capacitor Android project uses the same web client.
+## Run locally
 
-Discover searches projects and people by skill and shared time. **For you** suggests projects based on the student's profile. Students can apply for a role, and project leads can accept or decline in Inbox. Confirmed teams get a kickoff plan. On Home, each idea reply gives feedback and shows relevant projects with open roles. Students can reopen saved ideas on another device or request an editable project draft. Keyword search, starter guidance and a basic draft are available when Groq is unavailable.
+You need Node.js 22+, Python 3.12, and a Supabase project for browser sign-in. The commands below are for PowerShell on Windows.
 
-Project leads can create single-use QR codes for open roles. Invitees review the project and confirm before joining. The browser can reopen saved workspaces offline, and project forms can save a draft on the device.
-
-### Run locally without Docker
-
-Use Node.js 22 or newer and Python 3.12. Run these commands from the repository root in PowerShell.
+From the repository root, create the environment file and install the API dependencies.
 
 ```powershell
+if (-not (Test-Path .env)) { Copy-Item .env.example .env }
 python -m venv .venv
 ./.venv/Scripts/python -m pip install -r backend/requirements.txt
-Copy-Item .env.example .env
+```
+
+In the root `.env`, use the **same Supabase project URL and publishable key** for both the API and the web client.
+
+| Settings | Value |
+| --- | --- |
+| `SUPABASE_URL` and `VITE_SUPABASE_URL` | Supabase project URL |
+| `SUPABASE_PUBLIC_KEY` and `VITE_SUPABASE_KEY` | Supabase publishable key |
+| `GROQ_API_KEY` | Optional server key for live idea feedback, summaries, and drafts. The app has basic fallbacks. |
+| `DATABASE_URL` | Optional server-only PostgreSQL connection string. Leave blank for local SQLite. |
+| `FORMATION_DEMO` | Set to `1` locally to add synthetic profiles and projects. Set to `0` before exposing the API publicly. |
+
+Enable the Email provider in Supabase and add `http://127.0.0.1:5173/auth/callback` to its allowed redirect URLs. Configure the Google provider separately if you want Google sign-in on the web. Keep server credentials in the ignored `.env`. Only public values belong in `VITE_*` settings. [Supabase redirect URLs](https://supabase.com/docs/guides/auth/redirect-urls) · [Google provider setup](https://supabase.com/docs/guides/auth/social-login/auth-google)
+
+Start the API from the repository root.
+
+```powershell
 ./.venv/Scripts/python -m uvicorn backend.app.main:app --env-file .env --reload
 ```
 
-Open a second terminal.
+In a second terminal, start the web client.
 
 ```powershell
 cd apps/client
 npm ci
-npm run dev
+npm run dev -- --host 127.0.0.1
 ```
 
-Open [Formation](http://localhost:5173) for the landing page, then use **Create an account** or **Sign in**. Accounts need the Supabase values described under Hosted accounts. Once signed in, choose **Set up profile** from the workspace. The API creates or upgrades its database at startup. Set `FORMATION_DB_PATH` to a new filename for a fresh local database.
+Open [Formation](http://127.0.0.1:5173/) and create an account. Open the confirmation email in the browser used for sign-up, then choose **Set up profile**. The [API health endpoint](http://127.0.0.1:5173/api/health) should return `{"status":"ok"}`. If the sign-in form says the site is unconfigured, check the two `VITE_SUPABASE_*` values and restart Vite. Rebuild if you are serving a compiled preview.
 
-### Verify locally
+## Demo walkthrough
+
+With `FORMATION_DEMO=1`, the API adds **12 synthetic profiles and 7 recruiting projects** without overwriting existing records. Use your own signed-in account for the browser walkthrough.
+
+1. **Set up a profile.** Add a skill you can offer and choose one or more weekly time ranges. Open Discover and search for **Equipment Library**, then filter by **SQLite**.
+2. **Work through an idea.** On Home, enter “Help students share surplus food after campus events.” Look for **Campus Food Share** and the reason it matched. Choose **Summarize idea** or open an editable draft with **Draft a project**.
+3. **Recruit or join.** Create a project with an open role. Compare team suggestions and review the invitation text before approving it. To show QR joining, issue a code and use a second eligible account to preview and confirm the role. Check the project workspace and Inbox afterward.
+
+## Android
+
+Use Android Studio, JDK 21, and Android SDK 36. Profile editing uses the same pencil button as the web app. Android settings contains biometric unlock and push controls.
+
+**Emulator with the local preview.** Keep the web client and API running. With the emulator connected, run the following from `apps/client`, then choose the emulator and click **Run** in Android Studio.
+
+```powershell
+adb reverse tcp:5173 tcp:5173
+$env:FORMATION_ANDROID_EMULATOR='1'
+npm run android:sync
+npx cap open android
+```
+
+If multiple devices are connected, use `adb -s DEVICE_ID reverse tcp:5173 tcp:5173`. The emulator build signs in with email and loads the running preview.
+
+**Bundled APK or offline startup.** Leave `FORMATION_ANDROID_EMULATOR` unset. Set `VITE_API_URL` in the root `.env` to a device-reachable HTTPS URL ending in `/api`, add the Android origin to `FORMATION_ORIGINS`, and run `npm run android:sync` again. A missing API URL can produce **“Formation returned an unexpected response”** after sign-in. Set `VITE_PUBLIC_APP_URL` to your public site if QR links should open directly in another device’s browser.
+
+**Push notifications.** Place the Firebase `google-services.json` in `apps/client/android/app` and set `FORMATION_FCM_SERVICE_ACCOUNT_FILE` on the API server. Both must use the same Firebase project. Students can turn on push under **Profile → Android settings**. Team updates still appear in Inbox when push is unavailable.
+
+## Verification and development
+
+The final walkthrough confirmed Supabase email sign-up and sign-in, profile setup, search and filters, live Groq feedback, summaries and drafts, explicit invitation approval, Inbox decisions, and a QR join. The Android debug APK opened a Formation deep link on a Pixel 9 emulator. Offline caching and biometric unlock are implemented. Offline recovery, camera scanning, biometric unlock, live Firebase delivery, Google sign-in and hosted PostgreSQL still need a dedicated walkthrough. [Final-pass checklist](docs/final-pass.md)
+
+Run these checks when needed.
 
 ```powershell
 ./.venv/Scripts/python -m pytest backend/tests
@@ -43,34 +92,12 @@ npx playwright install chromium
 npm run test:e2e
 ```
 
-The browser tests start their own API and client. To use installed Chrome instead of downloading Chromium, run `$env:FORMATION_BROWSER_CHANNEL='chrome'` before the browser tests.
+Playwright starts a local API and client and simulates the account service. Set `$env:FORMATION_BROWSER_CHANNEL='chrome'` before running it to use installed Chrome.
 
-Verification uses SQLite and Chrome. Tests cover account separation, profile and project persistence, matching under skill and schedule constraints, exact approval, concurrent writes and invitation decisions across browser sessions. The Android build requires Java and an Android SDK.
-
-### Hosted accounts and Android
-
-- Set `GROQ_API_KEY` in the ignored server `.env` to use Groq for idea replies and requested drafts. The model and daily call limits are also configurable there. Role matching and project creation work with the basic draft template.
-
-- For Supabase Auth, fill in `SUPABASE_URL`, `SUPABASE_PUBLIC_KEY`, `VITE_SUPABASE_URL` and `VITE_SUPABASE_KEY`. Use the same Supabase project and its publishable key. Set `FORMATION_DEMO=0` before exposing the API publicly. Add your web and Android origins to `FORMATION_ORIGINS`.
-- Web users can create an account with Google or email and password. Enable the Google and Email providers in Supabase and keep email confirmation on. Use a [custom email sender](https://supabase.com/docs/guides/auth/auth-smtp) for sign-up emails to real users. Set the web Site URL in Supabase and add the exact `/auth/callback` URL for each environment. For the local preview, use `http://127.0.0.1:5173/auth/callback`. The web host must serve the app on that route. Register the Supabase callback URL in the Google OAuth settings. [Google provider setup](https://supabase.com/docs/guides/auth/social-sign-in/auth-google) · [Redirect URLs](https://supabase.com/docs/guides/auth/redirect-urls)
-- Open email confirmation in the browser used to sign up. If you confirm in another browser, return to Formation and use your email and password. The Android shell uses email sign-in. Google sign-in from inside Android still needs a browser-to-app return flow.
-- For PostgreSQL, set `DATABASE_URL` to a server-only connection string for a dedicated database or Supabase project. The current API connection owns its application tables so it can apply migrations. Supabase API users are blocked from direct table access by row-level security.
-- Install [Android Studio and the Android SDK](https://capacitorjs.com/docs/getting-started/environment-setup) to build Android. Set `VITE_API_URL` to an API URL reachable by the device, including the `/api` prefix. Shared devices should use HTTPS. Then run `npm run android:sync` and `npx cap open android` from `apps/client`.
-- Set `VITE_PUBLIC_APP_URL` to the public web address if QR links should open in a device’s regular browser. The Android scanner also understands links created in the local web app.
-- To enable device push, place the Android app’s Firebase `google-services.json` in `apps/client/android/app`. Set the server’s `FORMATION_FCM_SERVICE_ACCOUNT_FILE` and, if needed, `FORMATION_FCM_PROJECT_ID`. Use the same Firebase project for both. Sign in on Android and turn on push in Profile. Updates remain in Inbox while Firebase setup is pending.
-
-### Verification still pending
-
-Android source includes profile editing, biometric unlock, secure session storage, voice input, QR scanning, theme sync and push. Android SDK installation, APK builds, device tests and live push verification are deferred. The web account tests use simulated Supabase responses. Live Google and email sign-up and hosted PostgreSQL still need verification. The offline browser shell is available on the built preview and over HTTPS.
-
-- [Architecture and workflow diagrams](docs/architecture.md)
-- [Database diagram](docs/database.md)
-- [API contract](docs/api-contracts.md)
-- [Architecture decisions](docs/decisions/0001-foundation.md)
-- [Team matching and approval decisions](docs/decisions/0002-team-formation.md)
-- [SkillBridge reference review](docs/skillbridge-reference.md)
-- [Profile setup and project editing decisions](docs/decisions/0003-profile-and-project-flow.md)
-- [Discovery, applications, and Groq decisions](docs/decisions/0004-discover-applications-and-groq.md)
-- [Measured matching benchmark](docs/matching-benchmark.md)
-- [QR and device feature decisions](docs/decisions/0005-qr-and-device-features.md)
-- [Third-party sign-up assets](docs/third-party-notices.md)
+| Area | Where to look |
+| --- | --- |
+| React, Vite and Capacitor client | [apps/client](apps/client) |
+| FastAPI, authorization and team matching | [backend/app](backend/app) |
+| SQLite and PostgreSQL schema and synthetic fixtures | [database](database) |
+| System and workflow diagrams | [Architecture](docs/architecture.md) · [Database](docs/database.md) |
+| API and team selection | [API contract](docs/api-contracts.md) · [Matching benchmark](docs/matching-benchmark.md) · [Design decisions](docs/decisions) |

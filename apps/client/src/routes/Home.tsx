@@ -10,10 +10,10 @@ export function Home({ token }: { token: string }) {
   const [params] = useSearchParams()
   const talking = !!params.get('idea')
   const own = useQuery({
-    queryKey: ['projects', 'mine'], queryFn: () => api.projects(token, true), refetchOnMount: 'always', enabled: !talking,
+    queryKey: ['projects', 'mine'], queryFn: () => api.projects(token, true), enabled: !talking,
   })
   const others = useQuery({
-    queryKey: ['projects', 'open'], queryFn: () => api.projects(token), refetchOnMount: 'always', enabled: !talking,
+    queryKey: ['projects', 'open'], queryFn: () => api.projects(token), enabled: !talking,
   })
 
   return <div className="page home-page">

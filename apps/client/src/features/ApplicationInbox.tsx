@@ -21,14 +21,18 @@ export function ApplicationInbox({ token }: { token: string }) {
       void client.invalidateQueries({ queryKey: ['project-recruitment', item.project_id] })
       void client.invalidateQueries({ queryKey: ['projects'] })
       void client.invalidateQueries({ queryKey: ['discover'] })
+      void client.invalidateQueries({ queryKey: ['device-updates'] })
     },
   })
   if (listing.isPending) return <State>{online ? 'Loading applications…' : 'Connect to review applications.'}</State>
-  if (listing.error) return <State error>{listing.error.message} <button className="text-button" onClick={() => listing.refetch()}>Retry</button></State>
-  if (!listing.data.length) return <Empty icon={<InboxIcon size={20} />}>No applications yet. <Link className="text-button" to="/discover">Find an open role</Link></Empty>
+  const error = listing.error && <State error>{listing.error.message} {online && <button className="text-button" onClick={() => listing.refetch()}>Retry</button>}</State>
+  const applications = listing.data ?? []
+  if (!applications.length) return error || <Empty icon={<InboxIcon size={20} />}>No applications yet. <Link className="text-button" to="/discover">Find an open role</Link></Empty>
   return <div className="stack inbox-groups">
+    {error}
+    {!online && <State>Connect to act on applications.</State>}
     {(['received', 'sent'] as const).map(direction => {
-      const group = listing.data.filter(item => item.direction === direction)
+      const group = applications.filter(item => item.direction === direction)
       const items = [...group.filter(item => item.state === 'pending'), ...group.filter(item => item.state !== 'pending')]
       if (!items.length) return null
       return <section className="inbox-group" key={direction} aria-label={direction === 'received' ? 'Received applications' : 'Sent applications'}>

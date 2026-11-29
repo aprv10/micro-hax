@@ -9,13 +9,11 @@ export function ProfileSkills({ skills, onChange }: { skills: Skill[]; onChange:
   }
   return <div className="profile-skill-groups">
     <ProficiencyGuide />
-    {[false, true].map(learning => <div className="profile-skill-group" key={String(learning)}>
-      <div><h3>{learning ? 'Skills you want to learn' : 'Skills you can offer'}</h3>
-        <p className="muted">{learning ? 'Show what you want to practise on a project.' : 'List skills you are comfortable using on a team.'}</p></div>
-      {skills.map((skill, index) => skill.learning === learning && <div className="profile-skill-row" key={index}>
-        <label>Skill name<input required maxLength={80} pattern={".*\\S.*"} placeholder={learning ? 'User research' : 'React'}
+    <div className="profile-skill-group">
+      {skills.map((skill, index) => !skill.learning && <div className="profile-skill-row" key={index}>
+        <label>Skill name<input required maxLength={80} pattern={".*\\S.*"} placeholder="For example, React…"
           value={skill.name} onChange={event => patch(index, { name: event.target.value })} /></label>
-        <label>{learning ? 'Current proficiency' : 'Proficiency'}<select
+        <label>Proficiency<select
           value={skill.proficiency} onChange={event => patch(index, { proficiency: Number(event.target.value) })}>
           {skillLevels.map(level => <option key={level.value} value={level.value}>{level.label}</option>)}
         </select></label>
@@ -23,9 +21,9 @@ export function ProfileSkills({ skills, onChange }: { skills: Skill[]; onChange:
           onClick={() => onChange(skills.filter((_, current) => current !== index))}><Trash2 size={17} /></button>
       </div>)}
       <button className="button secondary fit" type="button" disabled={skills.length >= 24}
-        onClick={() => onChange([...skills, { name: '', proficiency: learning ? 1 : 3, learning }])}>
-        <Plus size={16} /> {learning ? 'Add a skill to learn' : 'Add a skill you offer'}
+        onClick={() => onChange([...skills, { name: '', proficiency: 3, learning: false }])}>
+        <Plus size={16} aria-hidden="true" /> Add a skill you offer
       </button>
-    </div>)}
+    </div>
   </div>
 }

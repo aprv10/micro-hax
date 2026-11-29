@@ -33,9 +33,13 @@ export function Workspace({ session, dark, toggleTheme, logout, online, lastSync
   const person = useQuery({
     queryKey: ['profile'], queryFn: () => api.profile(session.token), refetchOnMount: 'always',
   })
-  const profileReady = !online || person.isFetchedAfterMount || !person.isFetching
   const route = useLocation()
+  const homeRoute = route.pathname === '/'
   const setupRoute = isOnboardingPath(route.pathname)
+  const profileRejected = person.error instanceof ApiError && person.error.status === 401
+  const profileReady = !!person.data && !profileRejected
+  const waitingForSetup = setupRoute && online && !person.isFetchedAfterMount && person.isFetching
+  const showHome = homeRoute && !profileRejected && (online || profileReady)
   const incoming = route.pathname === '/join' ? codeFromHash(route.hash) : ''
   const savedJoin = setupRoute && typeof route.state?.teamJoinCode === 'string' ? joinCode(route.state.teamJoinCode) : ''
   const afterSetup = savedJoin ? joinPath(savedJoin) : '/'
@@ -54,7 +58,7 @@ export function Workspace({ session, dark, toggleTheme, logout, online, lastSync
     }
   }, [menuOpen])
   useEffect(() => { if (menu.current?.open) menu.current.close() }, [route.key])
-  if (setupRoute && profileReady && person.data) {
+  if (setupRoute && profileReady && person.data && !waitingForSetup) {
     if (person.data.onboarded) return <Navigate to={afterSetup} replace />
     return <Onboarding key={person.data.id} person={person.data} token={session.token}
       dark={dark} toggleTheme={toggleTheme} logout={logout} afterSetup={afterSetup} />
@@ -85,8 +89,8 @@ export function Workspace({ session, dark, toggleTheme, logout, online, lastSync
       </div>}
       <main id="main-content" tabIndex={-1}>
         {logoutError && <State error>{logoutError}</State>}
-        {(person.isPending || !profileReady) && <State>{online ? 'Loading your workspace…' : 'Connect to the internet to open this workspace for the first time.'}</State>}
-        {person.error && <State error>{person.error.message} {person.error instanceof ApiError && person.error.status === 401
+        {(waitingForSetup || (person.isPending && !showHome)) && <State>{online ? 'Loading your workspace…' : 'Connect to the internet to open this workspace for the first time.'}</State>}
+        {person.error && <State error>{person.error.message} {profileRejected
           ? <button className="text-button" onClick={signOut}>Return to sign in</button>
           : <button className="text-button" onClick={() => person.refetch()}>Retry</button>}</State>}
         {profileReady && person.data && !person.data.onboarded && <div className="setup-reminder">
@@ -95,8 +99,8 @@ export function Workspace({ session, dark, toggleTheme, logout, online, lastSync
             Set up profile <ArrowRight size={15} aria-hidden="true" />
           </Link>
         </div>}
-        {profileReady && person.data && <Routes>
-          <Route path="/" element={<Home token={session.token} />} />
+        {showHome && <Home token={session.token} />}
+        {!homeRoute && !waitingForSetup && profileReady && person.data && <Routes>
           <Route path="/discover" element={<Discover token={session.token} />} />
           <Route path="/projects" element={<Projects token={session.token} viewer={person.data.id} />} />
           <Route path="/projects/new" element={<CreateProject token={session.token} account={session.key} />} />

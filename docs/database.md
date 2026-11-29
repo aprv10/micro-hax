@@ -32,7 +32,7 @@ erDiagram
     PROFILES ||--o{ NOTIFICATIONS : receives
 ```
 
-Availability uses two-hour UTC blocks in a repeating week starting Monday. A membership is unique per person and project. The project owner has a membership without an assigned role. Foreign keys keep role assignments within the right project. PostgreSQL migrations enable row-level security for direct access through Supabase. The backend owns its tables and applies its access rules before each operation.
+Availability uses two-hour UTC blocks in a repeating week starting Monday. The client shows those blocks as weekly start and end times in the student's local time zone. A membership is unique per person and project. The project owner has a membership without an assigned role. Foreign keys keep role assignments within the right project. PostgreSQL migrations enable row-level security for direct access through Supabase. The backend owns its tables and applies its access rules before each operation.
 
 A project can have only one pending or accepted invitation per recipient. Foreign keys link each invitation to its proposal and a role in the same project. The project lock protects capacity when invitations are sent, accepted, declined or cancelled. A repeated approval reads the invitations created for that proposal.
 

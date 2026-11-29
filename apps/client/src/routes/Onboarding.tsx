@@ -15,8 +15,8 @@ const draftPrefix = 'formation.onboarding.'
 export const onboardingStart = '/onboarding/about'
 const steps = [
   { slug: 'about', title: 'About you', question: 'What should we call you?', hint: 'This is the name your teammates will see.' },
-  { slug: 'skills', title: 'Skills', question: 'What do you want to work on?', hint: 'Add skills you can offer or want to learn. You can skip this step.' },
-  { slug: 'availability', title: 'Availability', question: 'When can you work together?', hint: 'Choose a few times each week to find teammates who are free at the same time.' },
+  { slug: 'skills', title: 'Skills', question: 'What skills can you offer?', hint: 'Add the skills you can use on a team, or skip this step.' },
+  { slug: 'availability', title: 'Availability', question: 'When can you work together?', hint: 'Choose the days and times you’re usually free.' },
   { slug: 'review', title: 'Review', question: 'Review your profile', hint: 'Check your details and choose whether other students can find you.' },
 ] as const
 
@@ -55,6 +55,7 @@ export function Onboarding({ person, token, dark, toggleTheme, logout, afterSetu
   const heading = useRef<HTMLHeadingElement>(null)
   const step = steps.findIndex(current => '/onboarding/' + current.slug === route.pathname)
   const info = steps[step]
+  const offered = form.skills.filter(skill => !skill.learning)
   const save = useMutation({
     mutationFn: () => api.updateProfile(token, form),
     networkMode: 'always',
@@ -112,8 +113,8 @@ export function Onboarding({ person, token, dark, toggleTheme, logout, afterSetu
         </nav>
         <form className="panel form-section onboarding-card" onSubmit={event => {
           event.preventDefault()
-          if (step === 1 && new Set(form.skills.map(skill => skill.name.trim().replace(/\s+/g, ' ').toLowerCase() + ':' + skill.learning)).size < form.skills.length) {
-            setValidation('Add each skill once under the same goal.')
+          if (step === 1 && new Set(offered.map(skill => skill.name.trim().replace(/\s+/g, ' ').toLowerCase())).size < offered.length) {
+            setValidation('Add each skill once.')
             return
           }
           if (step < steps.length - 1) go(step + 1)
@@ -141,8 +142,7 @@ export function Onboarding({ person, token, dark, toggleTheme, logout, afterSetu
             <dl className="onboarding-review">
               <div><dt>About you</dt><dd>{form.name}{form.bio && <span>{form.bio}</span>}{form.interests && <span>{form.interests}</span>}</dd>
                 <button type="button" className="text-button" aria-label="Edit about you" onClick={() => go(0)}>Edit</button></div>
-              <div><dt>Skills</dt><dd>{form.skills.length ? form.skills.map(skill => skill.name + ' · ' + skillLevel(skill.proficiency) +
-                (skill.learning ? ' (learning)' : '')).join(', ') : 'No skills added'}</dd>
+              <div><dt>Skills</dt><dd>{offered.length ? offered.map(skill => skill.name + ' · ' + skillLevel(skill.proficiency)).join(', ') : 'No skills added'}</dd>
                 <button type="button" className="text-button" aria-label="Edit skills" onClick={() => go(1)}>Edit</button></div>
               <div><dt>Availability</dt><dd>{form.slots.length ? form.slots.length * 2 + ' hours a week' : 'No schedule added'}
                 {form.slots.length > 0 && <details className="onboarding-times"><summary>See selected times</summary>
